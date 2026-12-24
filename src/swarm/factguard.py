@@ -37,6 +37,16 @@ _BOUNDARY = re.compile(
 )
 _JOIN = re.compile(r"\s+(?:and|but|versus|vs\.?|while|compared (?:to|with))\s+", re.I)
 _UNCERTAIN = re.compile(r"\b(?:not|never|neither|instead|respectively|excluding)\b", re.I)
+# The comparison unit is total USD. Do not silently strip a currency, a
+# per-share denominator or an unsupported accounting qualification.
+_UNSUPPORTED = re.compile(
+    r"\b(?:CAD|AUD|NZD|SGD|HKD|EUR|GBP|INR|JPY|CNY|adjusted|unadjusted)\b"
+    r"|\b(?:CA?|AU?|NZ|SG|HK|S)\s*\$|\bper[-\s]+(?:diluted\s+)?share\b"
+    r"|/\s*share\b|[£€₹¥]", re.I,
+)
+_REGION = re.compile(r"\b(?:US|UK|USA|EMEA|APAC|EU|Canada|India|Australia)\b")
+_DECLARATION = re.compile(r"^\s*all amounts below are\b", re.I)
+_UNIT = re.compile(r"^\s*all amounts below are in (thousands|millions|billions|dollars)\b", re.I)
 _IGNORE = set("""
     in for on as at during by the a an this that total reported annual year ended
     fiscal company transaction acquisition merger agreement proposed ttm trailing
@@ -74,7 +84,7 @@ class Claim:
     ambiguous: bool
 
 
-def _parse(text: str, line: int, default_scale: int = 0) -> list[Claim]:
+def _parse(text: str, line: int, default_scale: int | None = 0) -> list[Claim]:
     amounts = list(MONEY.finditer(text))
     if not amounts:
         return []
@@ -94,12 +104,17 @@ def _parse(text: str, line: int, default_scale: int = 0) -> list[Claim]:
     subject = next((w.lower() for w in words if w[0].isupper()), "")
     if not subject and words:
         subject = words[0].lower()
+    regions = set(_REGION.findall(context))
+    if regions:
+        subject = " ".join([subject, *sorted(r.lower() for r in regions if r.lower() != subject)])
     ambiguous = (len(amounts) != 1 or len(years) > 1 or len(quarters) > 1
                  or len(metrics) > 1 or bool(_UNCERTAIN.search(text))
+                 or len(regions) > 1 or bool(_UNSUPPORTED.search(text))
                  or bool(re.search(r"\(\s*\$|\$\s*[-−]", text)))
-    return [Claim(_amount(m, default_scale), text.strip(), line, min(years, default=""),
+    return [Claim(_amount(m, default_scale or 0), text.strip(), line, min(years, default=""),
                   min(quarters, default=""), metrics[0] if metrics else "",
-                  subject, ambiguous or (bool(default_scale) and not (m["scale"] or m["unit"]))) for m in amounts]
+                  subject, ambiguous or (default_scale != 0 and not (m["scale"] or m["unit"])))
+            for m in amounts]
 
 
 def claims(text: str, *, draft: bool = False) -> list[Claim]:
@@ -108,11 +123,12 @@ def claims(text: str, *, draft: bool = False) -> list[Claim]:
 
     for line, body in enumerate(text.splitlines(), 1):
         clean = body.replace("*", "")
-        if re.match(r"\s*all amounts below are\b", clean, re.I):
-            decl = re.match(r"\s*all amounts below are\s+in\s+(thousands|millions|billions)\b", clean, re.I)
-            default_scale = 0
-            if decl and not re.search(r"\b(?:except|excluding|per share)\b", clean, re.I):
-                default_scale = _POWER[decl.group(1).lower().rstrip("s")]
+        if _DECLARATION.match(clean):
+            # None means unknown. Zero is an explicit dollar scale and can match.
+            decl = _UNIT.match(" ".join(clean.split()))
+            default_scale = None
+            if decl and not re.search(r"\b(?:except|excluding|per share|unless)\b", clean, re.I):
+                default_scale = _POWER.get(decl[1].lower().rstrip("s"), 0)
             continue
 
         if "$" not in body and "usd" not in body.lower() and "dollars" not in body.lower():

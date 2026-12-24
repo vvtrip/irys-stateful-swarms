@@ -2,7 +2,10 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
 from src.swarm.factguard import FactGuard, claims
+from src.swarm.verification import verify_deterministic
 
 FIXTURES = Path(__file__).resolve().parents[1] / "demo" / "factguard"
 
@@ -79,3 +82,27 @@ def test_net_cash_from_operations_alias():
     assert FactGuard(ref).check(same)[0].reason == "matched"
     assert FactGuard(balance).check(ref)[0].reason == "metric"
     assert FactGuard(free).check(ref)[0].reason == "metric"
+
+
+@pytest.mark.parametrize("reference,draft", [
+    ("Acme US FY2024 revenue $4M", "Acme UK FY2024 revenue $4M"),
+    ("Acme FY2024 revenue $4M", "Acme FY2024 revenue CAD $4M"),
+    ("Acme FY2024 revenue $4M", "Acme FY2024 revenue C$4M"),
+    ("Acme FY2024 revenue $4M", "Acme FY2024 revenue $4M AUD"),
+    ("Acme FY2024 revenue $4M", "Acme FY2024 revenue $4M per share"),
+    ("Acme FY2024 revenue $4M", "Acme FY2024 revenue $4M/share"),
+    ("Acme operating income $4M", "Acme adjusted operating income $4M"),
+    ("Acme FY2024 revenue $4", "All amounts below are in thousands, except per share.\n"
+                              "Acme FY2024 revenue $4."),
+    ("Acme FY2024 revenue $4", "All amounts below are in unspecified units.\n"
+                              "Acme FY2024 revenue $4."),
+])
+def test_unsafe_equivalences_require_review(reference, draft):
+    assert verify_deterministic(draft, [reference]) == ([], [0])
+    assert verify_deterministic(reference, [draft]) == ([], [0])
+
+
+def test_unit_exception_ends_at_unqualified_dollar_declaration():
+    draft = ("All amounts below are in millions, except per share.\nAcme revenue $4.\n"
+             "All amounts below are in dollars.\nAcme revenue $5.")
+    assert verify_deterministic(draft, ["Acme revenue $4", "Acme revenue $5"]) == ([1], [0])
