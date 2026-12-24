@@ -56,6 +56,12 @@ textarea:focus{background:white}
 mark{background:#ffe3c8;color:#7c2f10;font-weight:600;padding:0 2px;border-radius:3px}
 footer{font-size:13px;margin-top:14px;display:flex;justify-content:space-between;gap:10px}
 [hidden]{display:none!important}
+#history{padding:13px 18px;margin:0 0 14px;background:#e5f2ed;border-left:3px solid var(--teal);border-radius:4px;font-size:14px}
+#history b{color:var(--teal)}
+.grid a{color:var(--teal);text-underline-offset:3px}
+.grid a:hover{color:var(--ink)}
+.scope{color:var(--teal)}
+textarea.long{min-height:245px}
 @media(max-width:800px){
  .editors{grid-template-columns:1fr}.editor+.editor{border:0;border-top:1px solid var(--rule)}
  .brand small,.head,.actions>.muted{display:none}
@@ -91,6 +97,7 @@ footer{font-size:13px;margin-top:14px;display:flex;justify-content:space-between
 <div class="stat">Amount only <b id="baseline"></b></div>
 <div class="stat">Context matched <b id="matched"></b></div>
 <div class="stat">Needs review <b id="issues"></b></div></div>
+<p id="history" hidden></p>
 <div class="panel"><div class="grid head eyebrow"><span>Source evidence</span><span>Draft evidence</span><span>FactGuard verdict</span></div>
 <div id="rows" style="display:contents"></div></div>
 <footer><span>Checks coverage of supplied claims. A match does not verify the underlying filing.</span><span id="time"></span></footer>
@@ -112,11 +119,17 @@ function cell(label, text) {
 }
 const labels={matched:"Matched",year:"Year mismatch",quarter:"Quarter mismatch",subject:"Company mismatch",
   metric:"Metric mismatch",missing:"Missing figure",conflict:"Conflicting values",ambiguous:"Ambiguous context",amount:"Amount mismatch"};
-function row(item) {
+function row(item, prior) {
   const {source,expected,evidence,reason}=item;
   const entry=node("article","","grid");
   const a=cell("Source evidence",source?.text || expected.text);
-  a.append(node("small",source ? source.entry+" · "+source.document : "Custom reference","mono"));
+  const citation=node("small","","mono");
+  if(source?.url){
+    const link=node("a",source.entry+" · "+source.document+" ↗");
+    link.href=source.url;link.rel="noopener noreferrer";link.target="_blank";
+    citation.append(link);
+  } else citation.textContent=source ? source.entry+" · "+source.document : "Custom reference";
+  a.append(citation);
   const b=cell("Draft evidence","");
   const differs=["year","quarter","metric","subject"].includes(reason);
   const clue=differs && evidence[reason];
@@ -124,10 +137,15 @@ function row(item) {
   const index=clue ? text.toLowerCase().indexOf(clue.toLowerCase()) : -1;
   if(index>=0) b.append(text.slice(0,index),node("mark",text.slice(index,index+clue.length)),text.slice(index+clue.length));
   else b.textContent=text;
-  if(evidence) b.append(node("small","Line "+evidence.line,"mono"));
+  if(evidence){
+    b.append(node("small","Line "+evidence.line+" · $"+evidence.display_amount,"mono"));
+    const lines=evidence.context_lines;
+    if(lines?.length) b.append(node("small",lines.length===1?"Shared subject and metric on this line":"Heading on line "+lines[0]+" · Units on line "+lines[1],"scope"));
+  }
   const c=cell("Verdict","");
   const ok=reason==="matched";
   c.append(node("span",(ok?"✓  ":"!  ")+labels[reason],"badge"+(ok?" good":"")));
+  if(prior)c.append(node("small","Previously · "+labels[prior]));
   if(differs) c.append(node("small","Expected "+expected[reason]+" · Found "+(clue || "unspecified")));
   else if(!ok) c.append(node("small",reason==="conflict"?"Multiple amounts for this fact.":"Check the source manually."));
   entry.append(a,b,c);return entry;
@@ -148,14 +166,25 @@ async function check() {
     el("matched").textContent=count+"/"+list.length;
     el("issues").textContent=list.length-count;
     el("time").textContent=data.ms+" ms · Local comparison";
-    el("rows").replaceChildren(...list.map(row));
+    const history=el("history");
+    history.hidden=!data.previous;
+    if(data.previous){
+      const before=data.previous.filter(reason=>reason==="matched").length;
+      history.replaceChildren(node("b","Saved IRYS report · "+before+" → "+count+" of "+list.length+" matched. "),
+        "Same text, earlier and current verifier. These examples guided development.");
+    }
+    el("rows").replaceChildren(...list.map((item,i)=>row(item,data.previous?.[i])));
     latest={...body,...data}; el("report").hidden=false; el("download").disabled=false;
   } catch(err) {
     if(id===revision) {el("notice").textContent=err.message; el("report").hidden=true;el("download").disabled=true;}
   } finally {el("check").disabled=false;}
 }
 function reset() {
-  ref.value=samples.reference;draft.value=samples.scenarios[select.value];dirty();check();
+  const report=samples.reports[select.value];
+  ref.value=report?.reference ?? samples.reference;
+  draft.value=report?.draft ?? samples.scenarios[select.value];
+  for(const field of [ref,draft]){field.classList.toggle("long",!!report);field.scrollTop=0;}
+  dirty();check();
 }
 el("form").onsubmit=e=>{e.preventDefault();check()};
 el("download").onclick=()=>{
@@ -167,7 +196,11 @@ el("download").onclick=()=>{
 ref.oninput=draft.oninput=dirty;
 fetch("/samples").then(r=>r.json()).then(data=>{
  samples=data;
- for(const name of Object.keys(data.scenarios))select.add(new Option(name,name));
+ for(const [label,group] of [["Controlled examples",data.scenarios],["Saved reports",data.reports]]){
+   const section=document.createElement("optgroup");section.label=label;
+   for(const name of Object.keys(group))section.append(new Option(name,name));
+   select.append(section);
+ }
  select.onchange=el("reset").onclick=reset;reset();
 }).catch(()=>el("notice").textContent="Start the local demo with python -m demo.factguard and open its URL.");
 </script>

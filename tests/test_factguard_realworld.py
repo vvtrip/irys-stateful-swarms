@@ -84,6 +84,21 @@ def test_recorded_reviews_match_their_input_claims():
         assert all(r["evidence"]["text"] in data["draft"] for r in rows)
 
 
+def test_demo_compares_only_unchanged_reports():
+    from demo.factguard.__main__ import REPORTS, review
+
+    assert len(REPORTS) == 2
+    for sample in REPORTS.values():
+        reference, draft = sample["reference"], sample["draft"]
+        result = review(reference, draft)
+        assert result["previous"].count("matched") == {10: 0, 8: 4}[len(result["findings"])]
+        assert all(row["reason"] == "matched" and row["source"]["url"].startswith("https://")
+                   for row in result["findings"])
+        assert review(reference, draft + " changed")["previous"] is None
+        edited = review(reference.replace("revenue", "profit", 1), draft)
+        assert edited["previous"] is None and edited["findings"][0]["source"] is None
+
+
 def test_global_scale_is_forward_only_and_explicit_units_override():
     text = ("Acme revenue $3.\nAll amounts below are **in thousands**.\n"
             "Acme revenue $4.\nAcme revenue $5 million.")

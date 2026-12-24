@@ -36,11 +36,42 @@ SCENARIOS = {
 }
 
 
+def report_sample(name, inputs, historical, url, pages):
+    """The original exports remain immutable. Recompute current verdicts on demand."""
+    data = json.loads((HERE / inputs).read_text(encoding="utf-8"))
+    previous = json.loads((HERE / historical).read_text(encoding="utf-8"))["findings"]
+    sources = [
+        {"entry": name, "document": f"p. {page}", "url": url, "text": text}
+        for page, text in zip(pages, data["reference"].splitlines(), strict=True)
+    ]
+    return {
+        "reference": data["reference"], "draft": data["draft"],
+        "previous": [row["reason"] for row in previous], "sources": sources,
+    }
+
+
+REPORTS = {
+    "Datadog · IRYS Quick": report_sample(
+        "Datadog FY2024", "irys-datadog-exact-baseline.json", "irys-datadog-exact-after.json",
+        "https://investors.datadoghq.com/node/14431/pdf", [4, 4, 4, 4, 7, 7, 6, 6, 8, 8],
+    ),
+    "Microsoft · IRYS Quick": report_sample(
+        "Microsoft FY2024", "irys-microsoft-fy2024-pre-alias.json", "irys-microsoft-fy2024-after.json",
+        "https://www.microsoft.com/investor/reports/ar24/index.html", [43] * 6 + [46] * 2,
+    ),
+}
+
+
 def review(reference, draft):
     start = perf_counter()
     guard = FactGuard(draft)
     findings = []
     lookup = {s["text"]: s for s in SOURCES}
+    previous = None
+    for report in REPORTS.values():
+        lookup.update({s["text"]: s for s in report["sources"]})
+        if (reference, draft) == (report["reference"], report["draft"]):
+            previous = report["previous"]
     lower = draft.lower()
     for line in reference.splitlines():
         if not line.strip():
@@ -50,13 +81,28 @@ def review(reference, draft):
             raise ValueError("Use one dollar claim per reference line.")
         finding = checks[0]
         row = asdict(finding)
+        if finding.evidence:
+            row["evidence"]["display_amount"] = f"{finding.evidence.amount:,f}"
         row["source"] = lookup.get(line.strip())
         # Illustrate the earlier whole-dollar presence test on this same draft.
         row["present"] = _dollar_present_in_text(int(finding.expected.amount), lower)
         findings.append(row)
     if not 1 <= len(findings) <= 50:
         raise ValueError("Supply between 1 and 50 reference lines.")
-    return {"findings": findings, "ms": round((perf_counter() - start) * 1000, 2)}
+    return {"findings": findings, "ms": round((perf_counter() - start) * 1000, 2),
+            "previous": previous}
+
+
+def replay():
+    passed = True
+    for name, data in REPORTS.items():
+        report = review(data["reference"], data["draft"])
+        total = len(report["findings"])
+        before = report["previous"].count("matched")
+        now = sum(row["reason"] == "matched" for row in report["findings"])
+        print(f"{name}: {before}/{total} matched previously, {now}/{total} matched now")
+        passed &= now == total
+    return passed
 
 
 def evaluate():
@@ -100,7 +146,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/":
             self.reply((HERE / "index.html").read_bytes(), mime="text/html")
         elif self.path == "/samples":
-            self.reply({"reference": REFERENCE, "scenarios": SCENARIOS})
+            self.reply({"reference": REFERENCE, "scenarios": SCENARIOS, "reports": REPORTS})
         else:
             self.send_error(404)
 
@@ -127,9 +173,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--evaluate", action="store_true")
+    parser.add_argument("--replay", action="store_true", help="Recheck the two saved IRYS reports")
     args = parser.parse_args()
     if args.evaluate:
         raise SystemExit(0 if evaluate() else 1)
+    if args.replay:
+        raise SystemExit(0 if replay() else 1)
     with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
         print(f"FactGuard: http://127.0.0.1:{server.server_port}", flush=True)
         try:
