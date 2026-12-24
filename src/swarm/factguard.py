@@ -23,7 +23,8 @@ _PERIOD = re.compile(r"\b(?:fy[ \t-]*)?((?:19|20)\d{2})\b", re.I)
 _QUARTER = re.compile(r"\bQ[1-4]\b", re.I)
 _METRIC = re.compile(
     r"\b(?:enterprise value|purchase price|termination fee|net income|net loss|"
-    r"operating income|operating profit|gross profit|free cash flow|"
+    r"(?:non[-\s]?gaap|gaap)\s+operating income|operating income|operating profit|"
+    r"gross profit|operating cash flow|free cash flow|"
     r"cost of revenues?|deferred revenues?|operating expenses?|"
     r"revenues?|sales|costs?|expenses?|profit|income|debt|assets|liabilities|"
     r"cash|earnings|fees?|payments?|rent|ebitda)\b", re.I,
@@ -46,16 +47,16 @@ _IGNORE = set("""
 """.split())
 
 
-def _amount(match: re.Match) -> Decimal:
+def _amount(match: re.Match, default_scale: int = 0) -> Decimal:
     number = (match["num"] or match["post"]).replace(",", "")
     unit = (match["scale"] or match["unit"] or "").strip().lower()
     sign = "-" if match["sign"].strip() else ""
     # Construct directly from digits, avoiding float conversion and cent truncation.
-    return Decimal(f"{sign}{number}e{_POWER.get(unit, 0)}")
+    return Decimal(f"{sign}{number}e{_POWER.get(unit, default_scale)}")
 
 
 def _metric(text: str) -> str:
-    name = text.lower()
+    name = re.sub(r"^non[\s-]?gaap", "non-gaap", text.lower())
     return {"revenues": "revenue", "costs": "cost", "expenses": "expense",
             "fees": "fee", "payments": "payment"}.get(name, name)
 
@@ -72,14 +73,14 @@ class Claim:
     ambiguous: bool
 
 
-def _parse(text: str, line: int) -> list[Claim]:
+def _parse(text: str, line: int, default_scale: int = 0) -> list[Claim]:
     amounts = list(MONEY.finditer(text))
     if not amounts:
         return []
     if len(amounts) > 1:
         parts = _JOIN.split(text)
         if len(parts) > 1:
-            return [claim for part in parts for claim in _parse(part, line)]
+            return [claim for part in parts for claim in _parse(part, line, default_scale)]
 
     context = MONEY.sub(" ", text)
     years = set(_PERIOD.findall(context))
@@ -95,21 +96,31 @@ def _parse(text: str, line: int) -> list[Claim]:
     ambiguous = (len(amounts) != 1 or len(years) > 1 or len(quarters) > 1
                  or len(metrics) > 1 or bool(_UNCERTAIN.search(text))
                  or bool(re.search(r"\(\s*\$|\$\s*[-−]", text)))
-    return [Claim(_amount(m), text.strip(), line, min(years, default=""),
+    return [Claim(_amount(m, default_scale), text.strip(), line, min(years, default=""),
                   min(quarters, default=""), metrics[0] if metrics else "",
-                  subject, ambiguous) for m in amounts]
+                  subject, ambiguous or (bool(default_scale) and not (m["scale"] or m["unit"]))) for m in amounts]
 
 
 def claims(text: str, *, draft: bool = False) -> list[Claim]:
     result = []
+    default_scale = 0
+
     for line, body in enumerate(text.splitlines(), 1):
+        clean = body.replace("*", "")
+        if re.match(r"\s*all amounts below are\b", clean, re.I):
+            decl = re.match(r"\s*all amounts below are\s+in\s+(thousands|millions|billions)\b", clean, re.I)
+            default_scale = 0
+            if decl and not re.search(r"\b(?:except|excluding|per share)\b", clean, re.I):
+                default_scale = _POWER[decl.group(1).lower().rstrip("s")]
+            continue
+
         if "$" not in body and "usd" not in body.lower() and "dollars" not in body.lower():
             continue
         if draft and (body.lstrip().startswith("#") or
                       (len(body.strip()) <= 80 and re.match(r"^\s*\d+\.\s+", body))):
             continue
         for part in _BOUNDARY.split(body):
-            result.extend(_parse(part, line))
+            result.extend(_parse(part, line, default_scale))
     return result
 
 
