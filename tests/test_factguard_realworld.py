@@ -1,6 +1,41 @@
+import json
 from decimal import Decimal
+from pathlib import Path
 
 from src.swarm.factguard import FactGuard, claims
+
+FIXTURES = Path(__file__).resolve().parents[1] / "demo" / "factguard"
+
+
+def load_report(name):
+    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+
+
+def test_real_report_amounts_are_candidates():
+    data = load_report("irys-datadog-exact-baseline.json")
+    findings = FactGuard(data["draft"]).check(data["reference"])
+    assert len(findings) == 10
+    assert all(f.evidence and f.evidence.amount == f.expected.amount for f in findings)
+    assert all(f.reason == "ambiguous" for f in findings)
+
+
+def test_microsoft_comparison():
+    data = load_report("irys-microsoft-fy2024-pre-alias.json")
+    findings = FactGuard(data["draft"]).check(data["reference"])
+    assert [f.reason for f in findings] == ["matched", "metric"] * 4
+
+
+def test_recorded_reviews_match_their_input_claims():
+    for source, output in [
+        ("irys-datadog-exact-baseline.json", "irys-datadog-exact-after.json"),
+        ("irys-microsoft-fy2024-pre-alias.json", "irys-microsoft-fy2024-after.json"),
+    ]:
+        data = load_report(source)
+        rows = load_report(output)["findings"]
+        assert [r["expected"]["text"] for r in rows] == [
+            line.rstrip(".") for line in data["reference"].splitlines()
+        ]
+        assert all(r["evidence"]["text"] in data["draft"] for r in rows)
 
 
 def test_global_scale_is_forward_only_and_explicit_units_override():

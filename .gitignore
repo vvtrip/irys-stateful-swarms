@@ -50,6 +50,10 @@ codex_*.md
 .env.local
 .env.anthropic
 
+# Local source downloads. The FactGuard replay uses only the JSON excerpts.
+/demo/factguard/datadog-fy2024-results.pdf
+/demo/factguard/microsoft-fy2024-annual-report.docx
+
 # Internal operational docs — Codex-readable, never pushed (opsec)
 docs/internal/
 

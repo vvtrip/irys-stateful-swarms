@@ -1,0 +1,207 @@
+{
+  "reference": "Microsoft FY2024 revenue was $245,122 million.\nMicrosoft FY2023 revenue was $211,915 million.\nMicrosoft FY2024 operating income was $109,433 million.\nMicrosoft FY2023 operating income was $88,523 million.\nMicrosoft FY2024 net income was $88,136 million.\nMicrosoft FY2023 net income was $72,361 million.\nMicrosoft FY2024 net cash from operations was $118,548 million.\nMicrosoft FY2023 net cash from operations was $87,582 million.",
+  "draft": "## Microsoft financial comparison\n\nThe Microsoft 2024 Annual Report states figures in millions of dollars. Microsoft reported total revenue of **$245,122 million in FY2024** and **$211,915 million in FY2023** (Income Statements, p. 43).[1]\n\nMicrosoft reported operating income of **$109,433 million in FY2024** and **$88,523 million in FY2023** (Income Statements, p. 43).[1]\n\nMicrosoft reported net income of **$88,136 million in FY2024** and **$72,361 million in FY2023** (Income Statements, p. 43).[1]\n\nMicrosoft reported net cash from operations of **$118,548 million in FY2024** and **$87,582 million in FY2023** (Cash Flows Statements, p. 46).[2]\n\n**References**\n\n[1] Microsoft Annual Report 2024 — Income Statements, p. 43.\n[2] Microsoft Annual Report 2024 — Cash Flows Statements, p. 46.",
+  "findings": [
+    {
+      "expected": {
+        "amount": "2.45122E+11",
+        "text": "Microsoft FY2024 revenue was $245,122 million",
+        "line": 1,
+        "year": "2024",
+        "quarter": "",
+        "metric": "revenue",
+        "subject": "microsoft",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "2.45122E+11",
+        "text": "Microsoft reported total revenue of **$245,122 million in FY2024**",
+        "line": 3,
+        "year": "2024",
+        "quarter": "",
+        "metric": "revenue",
+        "subject": "microsoft",
+        "ambiguous": false
+      },
+      "reason": "matched",
+      "source": null,
+      "present": false
+    },
+    {
+      "expected": {
+        "amount": "2.11915E+11",
+        "text": "Microsoft FY2023 revenue was $211,915 million",
+        "line": 1,
+        "year": "2023",
+        "quarter": "",
+        "metric": "revenue",
+        "subject": "microsoft",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "2.11915E+11",
+        "text": "**$211,915 million in FY2023** (Income Statements, p",
+        "line": 3,
+        "year": "2023",
+        "quarter": "",
+        "metric": "income",
+        "subject": "statements",
+        "ambiguous": false
+      },
+      "reason": "metric",
+      "source": null,
+      "present": false
+    },
+    {
+      "expected": {
+        "amount": "1.09433E+11",
+        "text": "Microsoft FY2024 operating income was $109,433 million",
+        "line": 1,
+        "year": "2024",
+        "quarter": "",
+        "metric": "operating income",
+        "subject": "microsoft",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "1.09433E+11",
+        "text": "Microsoft reported operating income of **$109,433 million in FY2024**",
+        "line": 5,
+        "year": "2024",
+        "quarter": "",
+        "metric": "operating income",
+        "subject": "microsoft",
+        "ambiguous": false
+      },
+      "reason": "matched",
+      "source": null,
+      "present": false
+    },
+    {
+      "expected": {
+        "amount": "8.8523E+10",
+        "text": "Microsoft FY2023 operating income was $88,523 million",
+        "line": 1,
+        "year": "2023",
+        "quarter": "",
+        "metric": "operating income",
+        "subject": "microsoft",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "8.8523E+10",
+        "text": "**$88,523 million in FY2023** (Income Statements, p",
+        "line": 5,
+        "year": "2023",
+        "quarter": "",
+        "metric": "income",
+        "subject": "statements",
+        "ambiguous": false
+      },
+      "reason": "metric",
+      "source": null,
+      "present": false
+    },
+    {
+      "expected": {
+        "amount": "8.8136E+10",
+        "text": "Microsoft FY2024 net income was $88,136 million",
+        "line": 1,
+        "year": "2024",
+        "quarter": "",
+        "metric": "net income",
+        "subject": "microsoft",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "8.8136E+10",
+        "text": "Microsoft reported net income of **$88,136 million in FY2024**",
+        "line": 7,
+        "year": "2024",
+        "quarter": "",
+        "metric": "net income",
+        "subject": "microsoft",
+        "ambiguous": false
+      },
+      "reason": "matched",
+      "source": null,
+      "present": false
+    },
+    {
+      "expected": {
+        "amount": "7.2361E+10",
+        "text": "Microsoft FY2023 net income was $72,361 million",
+        "line": 1,
+        "year": "2023",
+        "quarter": "",
+        "metric": "net income",
+        "subject": "microsoft",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "7.2361E+10",
+        "text": "**$72,361 million in FY2023** (Income Statements, p",
+        "line": 7,
+        "year": "2023",
+        "quarter": "",
+        "metric": "income",
+        "subject": "statements",
+        "ambiguous": false
+      },
+      "reason": "metric",
+      "source": null,
+      "present": false
+    },
+    {
+      "expected": {
+        "amount": "1.18548E+11",
+        "text": "Microsoft FY2024 net cash from operations was $118,548 million",
+        "line": 1,
+        "year": "2024",
+        "quarter": "",
+        "metric": "cash",
+        "subject": "microsoft",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "1.18548E+11",
+        "text": "Microsoft reported net cash from operations of **$118,548 million in FY2024**",
+        "line": 9,
+        "year": "2024",
+        "quarter": "",
+        "metric": "cash",
+        "subject": "microsoft",
+        "ambiguous": false
+      },
+      "reason": "matched",
+      "source": null,
+      "present": false
+    },
+    {
+      "expected": {
+        "amount": "8.7582E+10",
+        "text": "Microsoft FY2023 net cash from operations was $87,582 million",
+        "line": 1,
+        "year": "2023",
+        "quarter": "",
+        "metric": "cash",
+        "subject": "microsoft",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "8.7582E+10",
+        "text": "**$87,582 million in FY2023** (Cash Flows Statements, p",
+        "line": 9,
+        "year": "2023",
+        "quarter": "",
+        "metric": "cash",
+        "subject": "flows",
+        "ambiguous": false
+      },
+      "reason": "subject",
+      "source": null,
+      "present": false
+    }
+  ],
+  "ms": 3.26
+}

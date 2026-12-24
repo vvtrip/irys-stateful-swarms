@@ -1,0 +1,257 @@
+{
+  "reference": "Datadog Q4 2024 revenue was $737,727,000.\nDatadog FY2024 revenue was $2,684,275,000.\nDatadog Q4 2024 GAAP operating income was $9,392,000.\nDatadog FY2024 GAAP operating income was $54,284,000.\nDatadog Q4 2024 non-GAAP operating income was $179,168,000.\nDatadog FY2024 non-GAAP operating income was $674,213,000.\nDatadog Q4 2024 operating cash flow was $265,228,000.\nDatadog FY2024 operating cash flow was $870,603,000.\nDatadog Q4 2024 free cash flow was $240,972,000.\nDatadog FY2024 free cash flow was $775,103,000.",
+  "draft": "## Datadog: Fourth Quarter and FY2024\n\nAll amounts below are **in thousands**, as reported in the financial statement tables.\n\n- **Revenue:** Q4 2024 revenue was **$737,727**; FY2024 revenue was **$2,684,275**. (PDF p. 4) [1]\n- **GAAP operating income:** Q4 was **$9,392**; FY2024 was **$54,284**. (PDF p. 4) [1]\n- **Non-GAAP operating income:** Q4 was **$179,168**; FY2024 was **$674,213**. (PDF p. 7) [2]\n- **Operating cash flow:** Q4 was **$265,228**; FY2024 was **$870,603**. (PDF p. 6) [3]\n- **Free cash flow:** Q4 was **$240,972**; FY2024 was **$775,103**. (PDF p. 8) [4]\n\n# References\n\n[1] *datadog-fy2024-results.pdf* \u2014 Condensed Consolidated Statements of Operations\n[2] *datadog-fy2024-results.pdf* \u2014 Reconciliation of operating income and operating margin\n[3] *datadog-fy2024-results.pdf* \u2014 Condensed Consolidated Statements of Cash Flow\n[4] *datadog-fy2024-results.pdf* \u2014 Reconciliation of GAAP Cash Flow from Operating Activities to Free Cash Flow",
+  "findings": [
+    {
+      "expected": {
+        "amount": "737727000",
+        "text": "Datadog Q4 2024 revenue was $737,727,000",
+        "line": 1,
+        "year": "2024",
+        "quarter": "Q4",
+        "metric": "revenue",
+        "subject": "datadog",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "7.37727E+8",
+        "text": "- **Revenue:** Q4 2024 revenue was **$737,727**",
+        "line": 5,
+        "year": "2024",
+        "quarter": "Q4",
+        "metric": "revenue",
+        "subject": "",
+        "ambiguous": true
+      },
+      "reason": "ambiguous",
+      "source": null,
+      "present": false
+    },
+    {
+      "expected": {
+        "amount": "2684275000",
+        "text": "Datadog FY2024 revenue was $2,684,275,000",
+        "line": 1,
+        "year": "2024",
+        "quarter": "",
+        "metric": "revenue",
+        "subject": "datadog",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "2.684275E+9",
+        "text": "FY2024 revenue was **$2,684,275**",
+        "line": 5,
+        "year": "2024",
+        "quarter": "",
+        "metric": "revenue",
+        "subject": "",
+        "ambiguous": true
+      },
+      "reason": "ambiguous",
+      "source": null,
+      "present": false
+    },
+    {
+      "expected": {
+        "amount": "9392000",
+        "text": "Datadog Q4 2024 GAAP operating income was $9,392,000",
+        "line": 1,
+        "year": "2024",
+        "quarter": "Q4",
+        "metric": "gaap operating income",
+        "subject": "datadog",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "9.392E+6",
+        "text": "- **GAAP operating income:** Q4 was **$9,392**",
+        "line": 6,
+        "year": "",
+        "quarter": "Q4",
+        "metric": "gaap operating income",
+        "subject": "",
+        "ambiguous": true
+      },
+      "reason": "ambiguous",
+      "source": null,
+      "present": false
+    },
+    {
+      "expected": {
+        "amount": "54284000",
+        "text": "Datadog FY2024 GAAP operating income was $54,284,000",
+        "line": 1,
+        "year": "2024",
+        "quarter": "",
+        "metric": "gaap operating income",
+        "subject": "datadog",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "5.4284E+7",
+        "text": "FY2024 was **$54,284**",
+        "line": 6,
+        "year": "2024",
+        "quarter": "",
+        "metric": "",
+        "subject": "",
+        "ambiguous": true
+      },
+      "reason": "ambiguous",
+      "source": null,
+      "present": false
+    },
+    {
+      "expected": {
+        "amount": "179168000",
+        "text": "Datadog Q4 2024 non-GAAP operating income was $179,168,000",
+        "line": 1,
+        "year": "2024",
+        "quarter": "Q4",
+        "metric": "non-gaap operating income",
+        "subject": "datadog",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "1.79168E+8",
+        "text": "- **Non-GAAP operating income:** Q4 was **$179,168**",
+        "line": 7,
+        "year": "",
+        "quarter": "Q4",
+        "metric": "non-gaap operating income",
+        "subject": "",
+        "ambiguous": true
+      },
+      "reason": "ambiguous",
+      "source": null,
+      "present": false
+    },
+    {
+      "expected": {
+        "amount": "674213000",
+        "text": "Datadog FY2024 non-GAAP operating income was $674,213,000",
+        "line": 1,
+        "year": "2024",
+        "quarter": "",
+        "metric": "non-gaap operating income",
+        "subject": "datadog",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "6.74213E+8",
+        "text": "FY2024 was **$674,213**",
+        "line": 7,
+        "year": "2024",
+        "quarter": "",
+        "metric": "",
+        "subject": "",
+        "ambiguous": true
+      },
+      "reason": "ambiguous",
+      "source": null,
+      "present": false
+    },
+    {
+      "expected": {
+        "amount": "265228000",
+        "text": "Datadog Q4 2024 operating cash flow was $265,228,000",
+        "line": 1,
+        "year": "2024",
+        "quarter": "Q4",
+        "metric": "operating cash flow",
+        "subject": "datadog",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "2.65228E+8",
+        "text": "- **Operating cash flow:** Q4 was **$265,228**",
+        "line": 8,
+        "year": "",
+        "quarter": "Q4",
+        "metric": "operating cash flow",
+        "subject": "",
+        "ambiguous": true
+      },
+      "reason": "ambiguous",
+      "source": null,
+      "present": false
+    },
+    {
+      "expected": {
+        "amount": "870603000",
+        "text": "Datadog FY2024 operating cash flow was $870,603,000",
+        "line": 1,
+        "year": "2024",
+        "quarter": "",
+        "metric": "operating cash flow",
+        "subject": "datadog",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "8.70603E+8",
+        "text": "FY2024 was **$870,603**",
+        "line": 8,
+        "year": "2024",
+        "quarter": "",
+        "metric": "",
+        "subject": "",
+        "ambiguous": true
+      },
+      "reason": "ambiguous",
+      "source": null,
+      "present": false
+    },
+    {
+      "expected": {
+        "amount": "240972000",
+        "text": "Datadog Q4 2024 free cash flow was $240,972,000",
+        "line": 1,
+        "year": "2024",
+        "quarter": "Q4",
+        "metric": "free cash flow",
+        "subject": "datadog",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "2.40972E+8",
+        "text": "- **Free cash flow:** Q4 was **$240,972**",
+        "line": 9,
+        "year": "",
+        "quarter": "Q4",
+        "metric": "free cash flow",
+        "subject": "",
+        "ambiguous": true
+      },
+      "reason": "ambiguous",
+      "source": null,
+      "present": false
+    },
+    {
+      "expected": {
+        "amount": "775103000",
+        "text": "Datadog FY2024 free cash flow was $775,103,000",
+        "line": 1,
+        "year": "2024",
+        "quarter": "",
+        "metric": "free cash flow",
+        "subject": "datadog",
+        "ambiguous": false
+      },
+      "evidence": {
+        "amount": "7.75103E+8",
+        "text": "FY2024 was **$775,103**",
+        "line": 9,
+        "year": "2024",
+        "quarter": "",
+        "metric": "",
+        "subject": "",
+        "ambiguous": true
+      },
+      "reason": "ambiguous",
+      "source": null,
+      "present": false
+    }
+  ],
+  "ms": 3.13
+}
