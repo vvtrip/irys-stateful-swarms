@@ -6,6 +6,8 @@ An AI report can quote every dollar figure correctly and still reverse a company
 
 From the repository root with Python 3.12 or 3.13, run `python -m demo.factguard` and open [the local demo](http://127.0.0.1:8765/). No API key is needed. Switch from **Swapped years** to **Correct draft** to compare the results. Run `python -m demo.factguard --evaluate` to reproduce the small, labeled comparison.
 
+Choose **Datadog · IRYS Quick** or **Microsoft · IRYS Quick** to replay saved reports against manually checked references. The earlier verifier matched 4 of 18 correct claims. The current verifier matches all 18 on these same development examples. Run `python -m demo.factguard --replay` to compare the two versions. [Methodology and limits](demo/factguard/README.md#saved-irys-reports)
+
 This contribution builds on [dl1683/irys-stateful-swarms](https://github.com/dl1683/irys-stateful-swarms). The original project's documentation and benchmark results follow. They predate FactGuard.
 
 ---
