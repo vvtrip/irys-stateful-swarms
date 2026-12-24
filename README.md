@@ -1,3 +1,15 @@
+# FactGuard for Irys Stateful Swarms
+
+An AI report can quote every dollar figure correctly and still reverse a company's growth by swapping two years. FactGuard helps analysts find those mistakes. It checks the surrounding company, metric and period before Swarms accepts a dollar claim during synthesis.
+
+**[Demo guide and evaluation](demo/factguard/README.md)** · [Verifier](src/swarm/factguard.py) · [Regression tests](tests/test_factguard.py) · [MIT licence](LICENSE)
+
+From the repository root with Python 3.12 or 3.13, run `python -m demo.factguard` and open [the local demo](http://127.0.0.1:8765/). No API key is needed. Switch from **Swapped years** to **Correct draft** to compare the results. Run `python -m demo.factguard --evaluate` to reproduce the small, labeled comparison.
+
+This contribution builds on [dl1683/irys-stateful-swarms](https://github.com/dl1683/irys-stateful-swarms). The original project's documentation and benchmark results follow. They predate FactGuard.
+
+---
+
 # irys — stateful swarms
 
 **The #1 all-pass rate on [Harvey LAB](https://github.com/harveyai/harvey-labs). No fine-tuning — just Gemini 3.7 Flash (no thinking) and a coordination architecture that makes cheap models outperform expensive ones.**

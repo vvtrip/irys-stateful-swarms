@@ -1,12 +1,14 @@
 """Deterministic verification for synthesis completeness.
 
 LLM decides what matters (curation). Deterministic code verifies it's there.
-Model-based verify only for items with no extractable exact values.
+Ambiguous or missing matches are left for the model-based reviewer.
 """
 from __future__ import annotations
 
 import ast
 import re
+
+from .factguard import FactGuard
 
 
 # --- Value extraction patterns ---
@@ -86,17 +88,18 @@ def normalize_dollar(raw: str) -> int | None:
         return None
 
 
-def extract_verification_targets(text: str) -> list[dict]:
+def extract_verification_targets(text: str, *, include_dollars: bool = True) -> list[dict]:
     """Extract verifiable values from a must_include summary."""
     targets = []
 
-    for m in DOLLAR_PATTERN.finditer(text):
-        canonical = normalize_dollar(m.group())
-        if canonical is not None:
-            targets.append({
-                "type": "dollar", "raw": m.group().strip(),
-                "canonical": canonical,
-            })
+    if include_dollars:
+        for m in DOLLAR_PATTERN.finditer(text):
+            canonical = normalize_dollar(m.group())
+            if canonical is not None:
+                targets.append({
+                    "type": "dollar", "raw": m.group().strip(),
+                    "canonical": canonical,
+                })
 
     for m in PERCENT_PATTERN.finditer(text):
         targets.append({"type": "percent", "raw": m.group().strip()})
@@ -174,7 +177,7 @@ def _extract_context_words(summary: str) -> list[str]:
     return [w for w in words if w not in stop_words][:5]
 
 
-def verify_deterministic(draft: str, must_include: list[dict]) -> tuple[list[int], list[int]]:
+def verify_deterministic(draft: str, must_include: list[dict | str]) -> tuple[list[int], list[int]]:
     """Verify must_include items deterministically.
 
     Returns (verified_indices, unresolved_indices).
@@ -182,6 +185,7 @@ def verify_deterministic(draft: str, must_include: list[dict]) -> tuple[list[int
     Unresolved = need model-based verification.
     """
     draft_lower = draft.lower()
+    guard = FactGuard(draft)
     verified = []
     unresolved = []
 
@@ -194,31 +198,21 @@ def verify_deterministic(draft: str, must_include: list[dict]) -> tuple[list[int
             unresolved.append(i)
             continue
 
-        if not summary:
+        if not isinstance(summary, str) or not summary:
             unresolved.append(i)
             continue
 
-        targets = extract_verification_targets(summary)
-        if not targets:
+        # Keep the original numeric utilities for calculations and placement.
+        # Here a dollar claim must also agree with its local context.
+        money = guard.check(summary)
+        targets = extract_verification_targets(summary, include_dollars=False)
+        if (not money and not targets) or any(not finding.matched for finding in money):
             unresolved.append(i)
             continue
 
         context_words = _extract_context_words(summary)
-        all_found = True
-
-        for target in targets:
-            if target["type"] == "dollar":
-                if not _dollar_present_in_text(target["canonical"], draft_lower):
-                    all_found = False
-                    break
-            else:
-                if not _value_present_with_context(
-                    draft_lower, target["raw"], context_words
-                ):
-                    all_found = False
-                    break
-
-        if all_found:
+        if all(_value_present_with_context(draft_lower, target["raw"], context_words)
+               for target in targets):
             verified.append(i)
         else:
             unresolved.append(i)

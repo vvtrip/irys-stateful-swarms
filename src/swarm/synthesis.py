@@ -1679,6 +1679,8 @@ def _verify_completeness(draft: str, must_include: list[dict],
 
     prompt = f"""You are a completeness verifier. These items could not be verified by exact-match.
 Check if they are present in the draft — possibly in a different format, under a defined term, or paraphrased.
+For monetary claims, check that the amount belongs to the same entity, metric and period.
+An amount attached to a different fact does not satisfy the item.
 
 TASK: {blackboard.task_instruction}
 

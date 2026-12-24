@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FactGuard · Irys Stateful Swarms</title>
+<style>
+:root{--ink:#182f34;--muted:#52696d;--teal:#046958;--rule:#d8e1df;--red:#a43c1a;--warm:#fff1e5}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f6f8f6;font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+header{border-bottom:1px solid var(--rule);background:white}
+nav,main{width:min(1140px,92%);margin:auto}
+nav,.row,.actions,.brand{display:flex;align-items:center;justify-content:space-between;gap:14px}
+nav{min-height:72px}.brand{font-weight:680;font-size:21px;letter-spacing:-.7px;gap:10px}
+.brand small{border-left:1px solid var(--rule);padding-left:14px;margin-left:5px;font-size:14px;letter-spacing:0;font-weight:450}
+small,.muted,footer{color:var(--muted)}small{font-size:13px}
+button,select{display:inline-flex;align-items:center;gap:9px;font:600 14px "Segoe UI",system-ui,sans-serif;background:white;color:var(--ink);border:1px solid #bccbc8;padding:10px 15px;border-radius:8px;cursor:pointer}
+button:disabled{opacity:.48;cursor:default}button:hover:not(:disabled),select:hover{border-color:var(--teal);background:#edf5f2}
+:focus-visible{outline:3px solid #75cbbc;outline-offset:3px}
+main{padding:32px 0 40px}
+h1,h2,p{margin:0}
+h1{font:normal clamp(30px,3.7vw,46px)/1.16 Georgia,serif;letter-spacing:-1.6px;margin-bottom:7px}
+.intro{margin-bottom:24px;align-items:flex-end}
+label[for=scenario],.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted);font-weight:700}
+label[for=scenario]{display:grid;gap:6px;min-width:190px}
+select{padding-right:20px}
+.panel{background:white;border:1px solid var(--rule);border-radius:14px;box-shadow:0 2px 4px #142f3204;overflow:hidden}
+.editors{display:grid;grid-template-columns:1fr 1fr}
+.editor{padding:19px 22px 12px;min-width:0}
+.editor+.editor{border-left:1px solid var(--rule)}
+.editor label,h2{font-weight:650;font-size:17px;letter-spacing:-.25px}
+.editor label{display:flex;align-items:center;gap:9px}
+.index{font:600 12px monospace;color:var(--teal);background:#e6f4ee;border-radius:5px;padding:4px 6px}
+textarea{margin:12px 0 0;width:100%;border-radius:7px;border:1px solid #d7e2df;background:#fbfcfb;resize:vertical;min-height:166px;padding:10px 12px;color:var(--ink);font:15px/1.52 "Segoe UI",sans-serif}
+textarea:focus{background:white}
+.actions{padding:12px 22px;border-top:1px solid var(--rule);background:#fbfcfb}
+.primary{background:var(--teal);color:white;border-color:var(--teal);padding:11px 21px}
+.primary:hover:not(:disabled){background:#005448}
+.tools{display:flex;gap:10px}.link{border-color:transparent;color:var(--muted);background:none}
+#notice{color:var(--red);font-weight:600}
+#notice:empty{display:none}
+.summary{display:flex;align-items:center;gap:28px;flex-wrap:wrap;margin:26px 0 14px}
+.summary h2{font-size:21px;margin-right:auto}
+.stat{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:14px}
+.stat b{font-size:19px;color:var(--ink);letter-spacing:-.7px}
+.stat+.stat{border-left:1px solid #c6d2cf;padding-left:24px}
+.stat #issues{color:var(--red)}
+.grid{display:grid;grid-template-columns:1.15fr 1fr .85fr;gap:20px;padding:15px 22px;align-items:center}
+.grid+.grid{border-top:1px solid var(--rule)}
+.head{padding-block:11px;background:#eff3f1}
+.grid>*{min-width:0;overflow-wrap:anywhere}
+.mono{font:12px/1.6 Consolas,monospace;color:var(--muted)}
+.grid small{display:block;margin-top:3px}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:6px;background:var(--warm);padding:4px 9px;color:var(--red);font-weight:650;font-size:13px}
+.good{color:var(--teal);background:#e3f4ed}
+mark{background:#ffe3c8;color:#7c2f10;font-weight:600;padding:0 2px;border-radius:3px}
+footer{font-size:13px;margin-top:14px;display:flex;justify-content:space-between;gap:10px}
+[hidden]{display:none!important}
+@media(max-width:800px){
+ .editors{grid-template-columns:1fr}.editor+.editor{border:0;border-top:1px solid var(--rule)}
+ .brand small,.head,.actions>.muted{display:none}
+ .intro,.actions,footer{align-items:stretch;flex-direction:column}
+ .tools{justify-content:flex-end}
+ .grid{grid-template-columns:1fr;gap:10px}.grid>div::before{content:attr(data-label);font-weight:650;display:block;color:var(--muted);font-size:12px}
+ .summary h2{flex-basis:100%}.summary{gap:10px}.stat+.stat{padding-left:10px}
+ .stat{gap:4px;font-size:12px}.stat b{font-size:15px}.editor{padding:14px}
+ textarea{min-height:185px}.brand{font-size:18px}nav button{padding:9px}
+}
+</style>
+</head>
+<body>
+<header><nav>
+<div class="brand"><svg width="32" height="34" viewBox="0 0 32 34" fill="none" aria-hidden="true"><path fill="#046958" d="M16 0 31 6v10q0 11-15 18Q1 27 1 16V6Z"/><path stroke="white" stroke-width="2.7" d="m8 16 5 5L24 10"/></svg>FactGuard<small>Irys Stateful Swarms</small></div>
+<button id="download" disabled><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>Export JSON</button>
+</nav></header>
+<main>
+<div class="row intro"><div><h1>Check a financial draft</h1><p class="muted">Compare dollar amounts with the company, metric and period in each source claim.</p></div>
+<label for="scenario">Example<select id="scenario"></select></label></div>
+<form class="panel" id="form">
+<div class="editors">
+<div class="editor"><div class="row"><label for="reference"><span class="index">01</span>Source claims</label><small>One per line</small></div>
+<textarea id="reference" spellcheck="false" required maxlength="16000"></textarea></div>
+<div class="editor"><div class="row"><label for="draft"><span class="index">02</span>Draft report</label><small>Editable</small></div>
+<textarea id="draft" spellcheck="false" maxlength="32000"></textarea></div>
+</div>
+<div class="actions"><small class="muted">Runs locally · No model calls</small><p id="notice" role="alert"></p>
+<div class="tools"><button type="button" id="reset" class="link">Reset example</button><button class="primary" id="check">Check draft <span aria-hidden="true">→</span></button></div></div>
+</form>
+<section id="report" hidden aria-live="polite">
+<div class="summary"><h2>Verification results</h2>
+<div class="stat">Amount only <b id="baseline"></b></div>
+<div class="stat">Context matched <b id="matched"></b></div>
+<div class="stat">Needs review <b id="issues"></b></div></div>
+<div class="panel"><div class="grid head eyebrow"><span>Source evidence</span><span>Draft evidence</span><span>FactGuard verdict</span></div>
+<div id="rows" style="display:contents"></div></div>
+<footer><span>Checks coverage of supplied claims. A match does not verify the underlying filing.</span><span id="time"></span></footer>
+</section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const ref=el("reference"), draft=el("draft"), select=el("scenario");
+let samples, latest, revision=0;
+function dirty() {
+  revision++; latest=null; el("download").disabled=true; el("report").hidden=true;
+  el("notice").textContent="Draft changed. Run the check to refresh results.";
+}
+function node(tag, text, cls="") {
+  const n=document.createElement(tag); n.className=cls; n.textContent=text; return n;
+}
+function cell(label, text) {
+  const n=node("div",text); n.dataset.label=label; return n;
+}
+const labels={matched:"Matched",year:"Year mismatch",quarter:"Quarter mismatch",subject:"Company mismatch",
+  metric:"Metric mismatch",missing:"Missing figure",conflict:"Conflicting values",ambiguous:"Ambiguous context",amount:"Amount mismatch"};
+function row(item) {
+  const {source,expected,evidence,reason}=item;
+  const entry=node("article","","grid");
+  const a=cell("Source evidence",source?.text || expected.text);
+  a.append(node("small",source ? source.entry+" · "+source.document : "Custom reference","mono"));
+  const b=cell("Draft evidence","");
+  const differs=["year","quarter","metric","subject"].includes(reason);
+  const clue=differs && evidence[reason];
+  const text=evidence?.text || "No corresponding claim found";
+  const index=clue ? text.toLowerCase().indexOf(clue.toLowerCase()) : -1;
+  if(index>=0) b.append(text.slice(0,index),node("mark",text.slice(index,index+clue.length)),text.slice(index+clue.length));
+  else b.textContent=text;
+  if(evidence) b.append(node("small","Line "+evidence.line,"mono"));
+  const c=cell("Verdict","");
+  const ok=reason==="matched";
+  c.append(node("span",(ok?"✓  ":"!  ")+labels[reason],"badge"+(ok?" good":"")));
+  if(differs) c.append(node("small","Expected "+expected[reason]+" · Found "+(clue || "unspecified")));
+  else if(!ok) c.append(node("small",reason==="conflict"?"Multiple amounts for this fact.":"Check the source manually."));
+  entry.append(a,b,c);return entry;
+}
+async function check() {
+  const id=++revision;
+  el("notice").textContent=""; el("check").disabled=true;
+  try {
+    const body={reference:ref.value,draft:draft.value};
+    const response=await fetch("/review",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(id!==revision)return;
+    if(response.status===413)throw Error("Input too large. Shorten the draft or reference.");
+    const data=await response.json();
+    if(id!==revision)return;
+    if(!response.ok)throw Error(data.error || "Could not check this draft.");
+    const list=data.findings, count=list.filter(i=>i.reason==="matched").length;
+    el("baseline").textContent=list.filter(i=>i.present).length+"/"+list.length;
+    el("matched").textContent=count+"/"+list.length;
+    el("issues").textContent=list.length-count;
+    el("time").textContent=data.ms+" ms · Local comparison";
+    el("rows").replaceChildren(...list.map(row));
+    latest={...body,...data}; el("report").hidden=false; el("download").disabled=false;
+  } catch(err) {
+    if(id===revision) {el("notice").textContent=err.message; el("report").hidden=true;el("download").disabled=true;}
+  } finally {el("check").disabled=false;}
+}
+function reset() {
+  ref.value=samples.reference;draft.value=samples.scenarios[select.value];dirty();check();
+}
+el("form").onsubmit=e=>{e.preventDefault();check()};
+el("download").onclick=()=>{
+  if(!latest)return;
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(latest,null,2)],{type:"application/json"}));
+  a.download="factguard-review.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+ref.oninput=draft.oninput=dirty;
+fetch("/samples").then(r=>r.json()).then(data=>{
+ samples=data;
+ for(const name of Object.keys(data.scenarios))select.add(new Option(name,name));
+ select.onchange=el("reset").onclick=reset;reset();
+}).catch(()=>el("notice").textContent="Start the local demo with python -m demo.factguard and open its URL.");
+</script>
+</body>
+</html>
