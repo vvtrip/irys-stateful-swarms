@@ -5,7 +5,7 @@ A match is evidence of coverage only. Ambiguity goes to the normal reviewer.
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 import re
 
@@ -46,7 +46,23 @@ _UNSUPPORTED = re.compile(
 )
 _REGION = re.compile(r"\b(?:US|UK|USA|EMEA|APAC|EU|Canada|India|Australia)\b")
 _DECLARATION = re.compile(r"^\s*all amounts below are\b", re.I)
-_UNIT = re.compile(r"^\s*all amounts below are in (thousands|millions|billions|dollars)\b", re.I)
+_UNIT = re.compile(
+    r"all amounts below are in (thousands|millions|billions|dollars)"
+    r"(?:, as (?:reported|shown|presented) in the (?:financial statement )?tables?)?\.?", re.I,
+)
+_REPORT = re.compile(
+    r"^#{1,6}\s+([\w-]+):\s+(First|Second|Third|Fourth) Quarter and FY((?:19|20)\d{2})$",
+    re.I,
+)
+_ROW = re.compile(
+    r"^[-+]\s+([^:]+):\s*(Q[1-4])(?:\s+(\d{4}))?(?:\s+(.+?))?\s+was @;\s*"
+    r"FY(\d{4})(?:\s+(.+?))?\s+was @\.?$", re.I,
+)
+_CITATION = re.compile(
+    r"\s*\((?:PDF|(?:Income|Cash Flows?) Statements?,?)\s+p\.\s*\d+\)"
+    r"\.?\s*(?:\[\d+\])?$", re.I,
+)
+_PAIRED = re.compile(r"^(.+?@) in FY(\d{4}) and @ in FY(\d{4})\.?$", re.I)
 _IGNORE = set("""
     in for on as at during by the a an this that total reported annual year ended
     fiscal company transaction acquisition merger agreement proposed ttm trailing
@@ -82,6 +98,57 @@ class Claim:
     metric: str
     subject: str
     ambiguous: bool
+    context_lines: tuple[int, ...] = ()
+
+
+@dataclass(frozen=True)
+class Report:
+    subject: str
+    quarter: str
+    year: str
+    line: int
+
+
+def _report_row(body: str, line: int, report: Report, scale: int,
+                scale_line: int) -> list[Claim]:
+    """Resolve a two-column quarterly/annual row only when all labels agree."""
+    amounts = list(MONEY.finditer(body))
+    if len(amounts) != 2 or _UNSUPPORTED.search(body) or "@" in body:
+        return []
+    row = _ROW.fullmatch(MONEY.sub("@", body))
+    if not row:
+        return []
+    label, quarter, year, first_label, annual_year, last_label = row.groups()
+    metric = _metric(label)
+    if (not _METRIC.fullmatch(label) or quarter.upper() != report.quarter
+            or annual_year != report.year or (year and year != report.year)
+            or any(_metric(m) != metric for m in (first_label, last_label) if m)):
+        return []
+    return [Claim(_amount(m, scale), body, line, report.year, q, metric,
+                  report.subject, False, (report.line, scale_line))
+            for m, q in zip(amounts, (report.quarter, ""), strict=True)]
+
+
+def _paired_years(text: str, line: int, scale: int | None) -> list[Claim]:
+    """Share the subject and metric only across a bare second amount and year."""
+    amounts = list(MONEY.finditer(text))
+    if len(amounts) != 2 or "@" in text or _UNSUPPORTED.search(text):
+        return []
+    paired = _PAIRED.fullmatch(MONEY.sub("@", text))
+    if not paired or paired[2] == paired[3]:
+        return []
+    parts = _JOIN.split(text)
+    if len(parts) != 2:
+        return []
+    one = _parse(parts[0], line, scale)
+    two = _parse(parts[1], line, scale)
+    if len(one) != 1 or len(two) != 1:
+        return []
+    a, b = one[0], two[0]
+    if (a.ambiguous or b.ambiguous or not a.subject or not a.metric or a.quarter
+            or b.subject or b.metric or a.year != paired[2] or b.year != paired[3]):
+        return []
+    return [a, replace(b, subject=a.subject, metric=a.metric, text=text, context_lines=(line,))]
 
 
 def _parse(text: str, line: int, default_scale: int | None = 0) -> list[Claim]:
@@ -120,24 +187,47 @@ def _parse(text: str, line: int, default_scale: int | None = 0) -> list[Claim]:
 def claims(text: str, *, draft: bool = False) -> list[Claim]:
     result = []
     default_scale = 0
+    scale_line = 0
+    report = None
 
     for line, body in enumerate(text.splitlines(), 1):
-        clean = body.replace("*", "")
+        clean = body.replace("**", "").strip()
+        if draft and clean.startswith("#"):
+            header = _REPORT.fullmatch(clean)
+            report = None
+            if header:
+                order = ("first", "second", "third", "fourth").index(header[2].lower()) + 1
+                report = Report(header[1].lower(), f"Q{order}", header[3], line)
+            # A new section cannot silently reuse the previous section's unit.
+            if default_scale:
+                default_scale = None
+            scale_line = 0
+            continue
         if _DECLARATION.match(clean):
             # None means unknown. Zero is an explicit dollar scale and can match.
-            decl = _UNIT.match(" ".join(clean.split()))
+            decl = _UNIT.fullmatch(" ".join(clean.split()))
             default_scale = None
-            if decl and not re.search(r"\b(?:except|excluding|per share|unless)\b", clean, re.I):
+            scale_line = line
+            if decl:
                 default_scale = _POWER.get(decl[1].lower().rstrip("s"), 0)
             continue
 
+        if draft and report and clean:
+            if scale_line and default_scale is not None:
+                parsed = _report_row(_CITATION.sub("", clean), line, report, default_scale, scale_line)
+                if parsed:
+                    result.extend(parsed)
+                    continue
+            # A non-row breaks the scope, even if it contains no numbers.
+            report = None
         if "$" not in body and "usd" not in body.lower() and "dollars" not in body.lower():
             continue
-        if draft and (body.lstrip().startswith("#") or
-                      (len(body.strip()) <= 80 and re.match(r"^\s*\d+\.\s+", body))):
+        if draft and len(clean) <= 80 and re.match(r"^\d+\.\s+", clean):
             continue
-        for part in _BOUNDARY.split(body):
-            result.extend(_parse(part, line, default_scale))
+        prose = _CITATION.sub("", clean) if draft else clean
+        for part in _BOUNDARY.split(prose):
+            pair = _paired_years(part.strip(), line, default_scale) if draft else []
+            result.extend(pair or _parse(part, line, default_scale))
     return result
 
 

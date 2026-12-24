@@ -14,18 +14,61 @@ def load_report(name):
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
-def test_real_report_amounts_are_candidates():
+def test_report_rows_use_local_heading_and_scale():
     data = load_report("irys-datadog-exact-baseline.json")
     findings = FactGuard(data["draft"]).check(data["reference"])
     assert len(findings) == 10
     assert all(f.evidence and f.evidence.amount == f.expected.amount for f in findings)
-    assert all(f.reason == "ambiguous" for f in findings)
+    assert all(f.matched and f.evidence.context_lines == (1, 3) for f in findings)
+    assert verify_deterministic(data["draft"], data["reference"].splitlines()) == (list(range(10)), [])
 
 
 def test_microsoft_comparison():
     data = load_report("irys-microsoft-fy2024-pre-alias.json")
     findings = FactGuard(data["draft"]).check(data["reference"])
-    assert [f.reason for f in findings] == ["matched", "metric"] * 4
+    assert len(findings) == 8 and all(f.matched for f in findings)
+    assert verify_deterministic(data["draft"], data["reference"].splitlines()) == (list(range(8)), [])
+
+
+@pytest.mark.parametrize("file,old,new,index", [
+    ("datadog", "Datadog:", "OtherCo:", 0),
+    ("datadog", "Q4 2024 revenue", "Q3 2024 revenue", 0),
+    ("datadog", "FY2024 revenue", "FY2023 revenue", 1),
+    ("datadog", "in thousands", "in millions", 1),
+    ("datadog", "in thousands", "in thousands except cash flow", 2),
+    ("datadog", "GAAP operating income:", "Non-GAAP operating income:", 2),
+    ("datadog", "$9,392", "$9,393", 2),
+    ("datadog", "$870,603", "CAD $870,603", 7),
+    ("datadog", "$775,103", "$775,103 per share", 9),
+    ("microsoft", "$211,915 million in FY2023", "$211,915 million in FY2022", 1),
+    ("microsoft", "and **$211,915", "and OtherCo **$211,915", 1),
+    ("microsoft", "and **$211,915", "and expenses of **$211,915", 1),
+    ("microsoft", "and **$211,915", "and not **$211,915", 1),
+    ("microsoft", "$87,582", "$87,581", 7),
+])
+def test_altered_report_claim_is_never_silently_accepted(file, old, new, index):
+    name = "datadog-exact-baseline" if file == "datadog" else "microsoft-fy2024-pre-alias"
+    data = load_report(f"irys-{name}.json")
+    assert old in data["draft"]
+    changed = data["draft"].replace(old, new, 1)
+    _, unresolved = verify_deterministic(changed, data["reference"].splitlines())
+    assert index in unresolved
+
+
+def test_section_and_unit_scope():
+    heading = "## Nova: Second Quarter and FY2022\nAll amounts below are in millions.\n"
+    row = "- Sales: Q2 was $17; FY2022 was $28."
+    fact = "Nova Q2 2022 sales $17M"
+    assert FactGuard(heading + row).check(fact)[0].matched
+    for boundary in ("## OtherCo", "Results for OtherCo", "All amounts below are in euros."):
+        assert not FactGuard(heading + boundary + "\n" + row).check(fact)[0].matched
+
+
+def test_shared_subject_is_limited_to_one_comparison():
+    fact = "Nova FY2021 profit $12M"
+    draft = "Nova reported profit of $17M in FY2022 and $12M in FY2021."
+    assert FactGuard(draft).check(fact)[0].matched
+    assert not FactGuard(draft.replace(" and ", ". ")).check(fact)[0].matched
 
 
 def test_recorded_reviews_match_their_input_claims():
