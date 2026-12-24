@@ -33,3 +33,14 @@ def test_basis_swap_is_not_matched():
     draft = "Acme FY2024 non-GAAP operating income was $54 million."
     assert FactGuard(draft).check(ref)[0].reason == "metric"
     assert FactGuard(ref).check(ref)[0].reason == "matched"
+
+
+def test_net_cash_from_operations_alias():
+    ref = "Microsoft FY2024 net cash from operations was $118,548 million."
+    same = "Microsoft FY2024 operating cash flow was $118,548 million."
+    balance = "Microsoft FY2024 cash was $118,548 million."
+    free = "Microsoft FY2024 free cash flow was $118,548 million."
+    assert FactGuard(same).check(ref)[0].reason == "matched"
+    assert FactGuard(ref).check(same)[0].reason == "matched"
+    assert FactGuard(balance).check(ref)[0].reason == "metric"
+    assert FactGuard(free).check(ref)[0].reason == "metric"

@@ -24,7 +24,7 @@ _QUARTER = re.compile(r"\bQ[1-4]\b", re.I)
 _METRIC = re.compile(
     r"\b(?:enterprise value|purchase price|termination fee|net income|net loss|"
     r"(?:non[-\s]?gaap|gaap)\s+operating income|operating income|operating profit|"
-    r"gross profit|operating cash flow|free cash flow|"
+    r"gross profit|operating cash flow|net cash from operations|free cash flow|"
     r"cost of revenues?|deferred revenues?|operating expenses?|"
     r"revenues?|sales|costs?|expenses?|profit|income|debt|assets|liabilities|"
     r"cash|earnings|fees?|payments?|rent|ebitda)\b", re.I,
@@ -58,7 +58,8 @@ def _amount(match: re.Match, default_scale: int = 0) -> Decimal:
 def _metric(text: str) -> str:
     name = re.sub(r"^non[\s-]?gaap", "non-gaap", text.lower())
     return {"revenues": "revenue", "costs": "cost", "expenses": "expense",
-            "fees": "fee", "payments": "payment"}.get(name, name)
+            "fees": "fee", "payments": "payment",
+            "net cash from operations": "operating cash flow"}.get(name, name)
 
 
 @dataclass(frozen=True)
