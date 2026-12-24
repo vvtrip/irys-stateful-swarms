@@ -23,7 +23,7 @@ dependencies = [
     # Testing
     "pytest>=8.0.0",
     # MCP server
-    "mcp>=1.0.0",
+    "mcp>=1.0.0,<2",  # src.mcp_server uses the FastMCP 1.x API
 ]
 
 [project.scripts]
