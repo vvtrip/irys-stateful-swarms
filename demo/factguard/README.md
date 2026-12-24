@@ -12,6 +12,20 @@ python -m demo.factguard
 
 Open [127.0.0.1:8765](http://127.0.0.1:8765/). To change ports, add `--port 8766`. Stop the server with Ctrl+C. The server listens only on loopback and processes drafts in memory. Exported JSON contains the text of both inputs.
 
+## Deploy the demo to Vercel
+
+Build a new directory from the repository root with Python 3.12 or 3.13. The packager copies only the demo, the two verifier modules, the MIT licence and the public sample data needed for the seven examples. It refuses to reuse a directory so local files cannot enter a fresh upload.
+
+```sh
+python -m demo.factguard.package_vercel results/deploy/irys-factguard-vvtrip
+cd results/deploy/irys-factguard-vvtrip
+npx vercel deploy --prod
+```
+
+Sign in to the intended Vercel account and select a new project on the first deployment. Use the generated directory as the project root. For an update, build into a fresh directory and select the existing project. The static page and examples live under `public/`. The Python function serves `POST /api/review` without any provider credentials. **Use only public data on the hosted demo.** Both text fields travel to Vercel when you check a draft. For private drafts, run the local demo above.
+
+Before sharing the production link, open it signed out. Check that **Swapped years** yields one context match out of three and **Microsoft · IRYS Quick** yields eight out of eight. Change `211,915` to `211,916` in the Microsoft draft and check for one amount mismatch.
+
 ## Walkthrough
 
 1. Open **Swapped years**. Both early revenue figures appear in the report, but the report implies a decline between FY2023 and FY2024. Compare the **3/3** amount matches with the **1/3** context matches.

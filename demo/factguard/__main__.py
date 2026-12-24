@@ -63,6 +63,11 @@ REPORTS = {
 
 
 def review(reference, draft):
+    lines = [line for line in reference.splitlines() if line.strip()]
+    if not 1 <= len(lines) <= 50:
+        raise ValueError("Supply between 1 and 50 reference lines.")
+    if len(reference) > 16000 or len(draft) > 32000:
+        raise ValueError("Shorten the draft or reference.")
     start = perf_counter()
     guard = FactGuard(draft)
     findings = []
@@ -73,9 +78,7 @@ def review(reference, draft):
         if (reference, draft) == (report["reference"], report["draft"]):
             previous = report["previous"]
     lower = draft.lower()
-    for line in reference.splitlines():
-        if not line.strip():
-            continue
+    for line in lines:
         checks = guard.check(line)
         if len(checks) != 1:
             raise ValueError("Use one dollar claim per reference line.")
@@ -87,8 +90,6 @@ def review(reference, draft):
         # Illustrate the earlier whole-dollar presence test on this same draft.
         row["present"] = _dollar_present_in_text(int(finding.expected.amount), lower)
         findings.append(row)
-    if not 1 <= len(findings) <= 50:
-        raise ValueError("Supply between 1 and 50 reference lines.")
     return {"findings": findings, "ms": round((perf_counter() - start) * 1000, 2),
             "previous": previous}
 
@@ -132,6 +133,8 @@ def evaluate():
 
 
 class Handler(BaseHTTPRequestHandler):
+    review_path = "/review"
+
     def reply(self, data, status=200, mime="application/json"):
         body = data if isinstance(data, bytes) else json.dumps(data, default=str).encode()
         self.send_response(status)
@@ -151,21 +154,21 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
 
     def do_POST(self):
-        if self.path != "/review":
+        if self.path.partition("?")[0] != self.review_path:
             return self.send_error(404)
         if self.headers.get_content_type() != "application/json":
-            return self.send_error(415)
+            return self.reply({"error": "Expected application/json."}, 415)
         try:
             size = int(self.headers.get("Content-Length", "0"))
             if not 0 < size <= 64_000:
-                return self.send_error(413)
+                return self.reply({"error": "Supply between 1 and 64,000 bytes."}, 413)
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, dict) or not all(
                 isinstance(data.get(k), str) for k in ("reference", "draft")
             ):
                 raise ValueError("Expected reference and draft text.")
             self.reply(review(data["reference"], data["draft"]))
-        except (ValueError, RecursionError) as exc:
+        except (ValueError, RecursionError, ArithmeticError) as exc:
             self.reply({"error": str(exc)}, 400)
 
 
