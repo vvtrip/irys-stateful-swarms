@@ -1,12 +1,18 @@
 # FactGuard for Irys Stateful Swarms
 
+**[Research a company](https://irys-factguard-vvtrip.vercel.app/#research)** · [Run locally with AI](demo/factguard/README.md#local-model-workers) · [How the swarm works](demo/factguard/research.py) · [Submission details](demo/factguard/SUBMISSION_DRAFT.md)
+
+Ask **“Analyse Tesla’s financial performance over the last three years.”** FactGuard retrieves annual statements, verifies each figure and computes changes. Open the source links to see Tesla’s filings. Choose **Check this report in the editor**, change net income to $9 billion for FY2024 and check again. The filed figure is $7.091 billion.
+
+The hosted workflow uses parallel filing workers, the Irys blackboard and deterministic templates. For AI drafting, run the same workflow locally with llama.cpp or Ollama. Each metric worker sends its draft through the Swarms verifier and the filing lookup. Export JSON to inspect evidence, corrections and unresolved questions. The standalone workflow uses selected Swarms components and its own financial planner. The upstream synthesis path also uses FactGuard for required dollar claims.
+
 An AI report can quote every dollar figure correctly and still reverse a company's growth by swapping two years. FactGuard helps analysts find those mistakes. It checks the surrounding company, metric and period before Swarms accepts a dollar claim during synthesis.
 
 **[Try FactGuard](https://irys-factguard-vvtrip.vercel.app/)** · [Demo guide and evaluation](demo/factguard/README.md) · [Verifier](src/swarm/factguard.py) · [Regression tests](tests/test_factguard.py) · [MIT licence](LICENSE)
 
 Open a text or Markdown draft in **Search SEC filings**. FactGuard looks up recognized USD claims in a snapshot of 79,327 filings from 7,539 issuers and links each available result to its SEC filing. It distinguishes exact matches, rounding, discrepancies and claims needing another source. **Use my references** checks coverage of a specific list instead. Use only public data on the hosted demo. [Coverage and limits](demo/factguard/README.md#search-sec-filings)
 
-From the repository root with Python 3.12 or 3.13, run `python -m demo.factguard` and open [the local demo](http://127.0.0.1:8765/). No API key is needed. Switch from **Swapped years** to **Correct draft** to compare the results. Run `python -m demo.factguard --evaluate` to reproduce the small, labeled comparison.
+From the repository root with Python 3.12 or 3.13, run `python -m demo.factguard` and open [the local research page](http://127.0.0.1:8765/#research). The default needs only the Python standard library. In **Use my references**, switch from **Swapped years** to **Correct draft** to compare the results. Run `python -m demo.factguard --evaluate` to reproduce the small, labelled comparison.
 
 Choose **Datadog · IRYS Quick** or **Microsoft · IRYS Quick** to replay saved reports against manually checked references. The earlier verifier matched 4 of 18 correct claims. The current verifier matches all 18 on these same development examples. Run `python -m demo.factguard --replay` to compare the two versions. [Methodology and limits](demo/factguard/README.md#saved-irys-reports)
 

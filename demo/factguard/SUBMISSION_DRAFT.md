@@ -2,41 +2,59 @@
 
 ## Challenge 02 · Build & Contribute
 
-**Built on Stateful Swarms**
+Use the [Challenge 02 participant form](https://hack2skill.com/event/irys_hackathon/dashboard/submissions/6b17c4edf754aeba18a74bf1). The signed-in form lists a closing time of **1 January 2027, 11:59 PM IST**. Check the portal again before submitting. The [event page](https://hack2skill.com/event/irys_hackathon) describes the judging criteria and initiative terms.
 
-[Interactive demo](https://irys-factguard-vvtrip.vercel.app/) · [Public repository](https://github.com/vvtrip/irys-stateful-swarms)
+## Form copy
 
-### What I built and who it helps
+### Application name
 
-FactGuard helps analysts check financial drafts before they share them. Open a text or Markdown draft and FactGuard looks up supported dollar claims in a snapshot of 79,327 SEC filings. Each finding shows the original draft line and, when available, the filed value, filing link and financial statement tag. The analyst can supply missing context or review unsupported claims.
+FactGuard for Irys Stateful Swarms
 
-### What makes it useful
+### Product sense · what I built and for whom
 
-An invented figure can slip past a checklist if nobody puts it on the list. In the opening example, FactGuard finds a deliberately wrong net income claim while accepting an exact revenue figure and identifying a rounded one. For a known list of required facts, the separate reference mode also catches swapped years and omissions.
+FactGuard helps financial analysts catch wrong figures and swapped reporting years in AI-generated drafts. An analyst can ask about a company or open a draft, then inspect each supported dollar figure alongside the filing and financial statement tag it came from.
+
+### What did you build on?
+
+Built on Stateful Swarms
+
+### Public GitHub repository
+
+https://github.com/vvtrip/irys-stateful-swarms
+
+### Public social video URL
+
+Pending. Paste the signed-out YouTube or LinkedIn post URL once the walkthrough is published.
+
+### Live deployment
+
+https://irys-factguard-vvtrip.vercel.app/#research
+
+### Go-to-market · what I want people to know
+
+Try changing Tesla’s FY2024 net income to $9 billion. FactGuard shows the $1.909 billion difference, links to the filing and lets you export the evidence. My first users are analysts and finance students who want to challenge an AI draft before sharing it. I’ll invite them to try the public examples and share reproducible failures through GitHub issues using public figures.
 
 ### Elevator pitch
 
-FactGuard adds a local dollar check to Stateful Swarms and sends uncertain required claims to the existing reviewer. The interactive demo reuses that parser to search public financial statements without a model key. Analysts can inspect discrepancies and export the evidence.
+An AI report can quote every number correctly and still reverse a growth trend by swapping two years. FactGuard connects each dollar claim to a company, metric, fiscal period and filing, so reviewers can go straight to the discrepancy. Teams can run it locally with AI writers and inspect the evidence behind every released figure.
 
-### Evidence for the walkthrough
+## Evidence for judges
 
-- Filing search independently matched all eight Microsoft figures and three of ten Datadog figures in the two saved IRYS Quick reports. The other seven need review. The snapshot covers select consolidated USD measures, with no separate Q4, free cash flow or non-GAAP results.
-- With supplied references, earlier checks matched four of the 18 correct figures. With support for shared units and comparative sentences, reference mode matches all 18 on these development examples.
-- In 14 deliberately edited copies of those reports, each changed claim triggered review. The errors were introduced for testing.
-- The separate Microsoft contrast test accepted 16 valid variants and sent 40 altered variants for review. A review flag signals uncertainty or a discrepancy. It does not establish that a report is false.
+- The [research coordinator](research.py) uses Irys blackboard entries, signals, model dispatch and verification. The [synthesis check](../../src/swarm/verification.py) also protects required financial claims in the upstream pipeline. The hosted app uses templates. The optional local AI path dispatches one model call per available metric.
+- The [evaluation guide](README.md) covers the snapshot, original sources, evaluation commands and limitations. The supplied-reference check matched 18 of 18 known figures across two saved IRYS reports. Direct filing retrieval matched eight of eight Microsoft figures and three of ten Datadog figures. The remaining seven require review. These are development examples.
+- The hosted app is a constrained US reporting prototype. It uses a fixed snapshot, can miss unfamiliar wording and cannot explain the causes of a trend. Check original filings and amendments.
 
-The [evaluation guide](README.md) links the original statements, input drafts, previous results and reproduction commands. The full Swarms pipeline can call a model for unresolved items. The demo searches a fixed filing snapshot through Q3 2026. Narrative accuracy and citation validity still require human review.
+## Submission checklist
 
-## Walkthrough plan · approximately two minutes
+- Register individually. Select Challenge 02 and **Built on Stateful Swarms**. The participant instructions make Irys Web and the long-context API optional. Check your account eligibility, marketing consent and rights to all contributed materials before submitting. Preserve the [MIT notice](../../LICENSE) and upstream attribution. The initiative terms include a six-month right of first refusal for exclusive licensing. Confirm any questions about third-party rights with the organiser.
+- Open the repository, README, licence, demo and eventual video in a browser signed out of all accounts. Use the public branch containing the tested build. Keep public examples free of secrets and personal records.
+- Record a working walkthrough of **at most three minutes**. Use YouTube or LinkedIn. The recording should show the version judges can access and identify any local AI run. The earlier draft video predates question-driven research.
+- Confirm the final post plays publicly and paste the post link. The hosted link goes in its own field. Review all answers and keep a submission receipt. Product sense, engineering quality and go-to-market carry equal weight. Record actual engagement only.
 
-1. **0–25 seconds** — Open **Microsoft & Apple**. Show the draft, exact match, rounding and deliberately wrong net income.
-2. **25–50 seconds** — Follow the SEC link and correct the invented $99 million to $88.136 billion. Check again.
-3. **50–75 seconds** — Start a new draft with “Revenue was $97,690 million.” Show the missing context prompt, select Tesla and FY 2024, then check again.
-4. **75–105 seconds** — Show **Swapped years** and explain the required-claim check in Swarms. Load **Microsoft · IRYS Quick** and switch to **Search SEC filings** to repeat the check independently.
-5. **105–120 seconds** — Export JSON, point out coverage limits and show the test commands.
+## Proposed walkthrough after release checks
 
-## Publication checklist
-
-- Publish the reviewed code with README and licence, then verify the public GitHub repository or PR link while signed out.
-- Provide a public YouTube or LinkedIn walkthrough of at most three minutes. Show only public examples and keep account details out of the recording.
-- Enter the repository and video links in the Challenge 02 form. Add a hosted demo URL only if publicly accessible. The local loopback URL works on the developer's computer only.
+1. **0–35 s** — Ask the Tesla question. Show the issuer, fiscal years and filing links. Explain the snapshot and the mode displayed on screen.
+2. **35–70 s** — Open the blackboard. Trace a worker observation to its verified entry. Show model usage on a locally configured run.
+3. **70–105 s** — Send the report to the editor. Change FY2024 net income to $9 billion and follow the discrepancy to the original filing.
+4. **105–130 s** — Correct the amount. Show the missing-filing case and export JSON.
+5. **130–150 s** — Show the public demo, open-source code and licence. Invite viewers to reproduce one check with their own public example.

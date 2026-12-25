@@ -12,6 +12,34 @@ python -m demo.factguard
 
 Open [127.0.0.1:8765](http://127.0.0.1:8765/). To change ports, add `--port 8766`. Stop the server with Ctrl+C. The server listens only on loopback and processes drafts in memory. Exported JSON contains the text of both inputs.
 
+## Research a company
+
+Open [the research page](http://127.0.0.1:8765/#research), then select **Run research**. The Tesla example should return nine checked figures for FY2023–25. Try **Missing filing**. FY2022 is outside this snapshot. The report keeps an open signal and omits the trend. Choose **Export JSON** for the question, report, checked amounts, source tags, accession numbers, worker modes and shared state. **Check this report in the editor** lets you test a change.
+
+The [financial coordinator](research.py) executes a bounded workflow using [Irys Blackboard](../../src/swarm/blackboard.py), [worker dispatch](../../src/swarm/worker_dispatch.py) and [verification](../../src/swarm/verification.py).
+
+1. A rules-based planner resolves one issuer, one to four fiscal years and up to four supported metrics. A financial overview requests revenue, operating income and net income. Without dates it normally uses three years ending at the latest available annual filing. Review the displayed scope before relying on it.
+2. Workers read one fiscal year each in parallel from the local SEC snapshot. The coordinator records the filing URL, XBRL tag and USD amount in a fresh blackboard for that request. Missing values open signals.
+3. One writer per available metric drafts claims concurrently. Optional models receive canonical public observations. The public build uses templates. Invalid model output or connection failures fall back to those observations.
+4. Each sentence must pass the Swarms deterministic check and a second lookup of the exact amount, filing and tag. Failed drafts trigger a signal, substitution from the original record and a fresh check. Remaining gaps stay visible. A final whole-report check catches conflicting context. Calculations compare endpoints only for complete series. Percentages require a positive base and nonnegative endpoint.
+
+State lives through four iterations in memory. Export it before editing or switching modes. The hosted app receives the question when you run research. Use public data only. There is no cross-user report store. The report uses a limited English vocabulary. Review the issuer and years carefully, especially for name changes, subsidiaries and unusual fiscal calendars. It cannot answer arbitrary questions about strategy, causes, forecasts or share prices. The amount checks share one index and can inherit the same extraction error.
+
+### Local model workers
+
+Start a local model server on loopback. In another terminal set the writer in the same shell that launches FactGuard. For a llama.cpp server with a local GGUF file, use the following PowerShell commands.
+
+```powershell
+llama-server -m .\model.gguf --host 127.0.0.1 --port 18082 -c 6144 -np 3
+# Second terminal, from the repository root
+$env:FACTGUARD_WRITER = 'llama.cpp'
+python -m demo.factguard
+```
+
+Alternatively, set `FACTGUARD_WRITER` to the name of an installed Ollama model served at 127.0.0.1 on port 11434. Leave the variable unset for offline templates. The hosted build disables model access. Each writer gets up to 500 generated tokens and a 45-second socket timeout. The UI counts valid model responses and template fallbacks separately. Check the exported worker modes and signals to see how the report was produced. A model response can still require correction.
+
+In a local run using [Qwen2.5 0.5B Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) with llama.cpp b13710, three workers returned structured drafts for Tesla and nine claims passed. This is a functional smoke check. Model weights and executables stay outside the distribution.
+
 ## Search SEC filings
 
 Choose **New draft** or open a UTF-8 text or Markdown file. Try `Microsoft FY2024 revenue was $245.122 billion and net income was $99 million.` Select **Check draft**. The first figure matches. The second differs from the $88.136 billion in the [2024 10-K](https://www.sec.gov/Archives/edgar/data/789019/000095017024087843/0000950170-24-087843-index.html). The result includes the filing date, original SEC link and XBRL tag. **Export JSON** includes the evidence and draft.
@@ -29,7 +57,7 @@ The [builder](build_filings.py) reads the SEC [Financial Statement Data Sets](ht
 ```sh
 python -m pip install duckdb
 python demo/factguard/build_filings.py results/sec
-python -m pytest tests/test_factguard_filings.py tests/test_factguard_hosted.py -q
+python -m pytest tests/test_factguard_filings.py tests/test_factguard_hosted.py tests/test_factguard_research.py -q
 ```
 
 ## Deploy the demo to Vercel
