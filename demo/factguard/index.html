@@ -62,6 +62,20 @@ footer{font-size:13px;margin-top:14px;display:flex;justify-content:space-between
 .grid a:hover{color:var(--ink)}
 .scope{color:var(--teal)}
 textarea.long{min-height:245px}
+.modes{display:flex;gap:5px;padding:5px;border:1px solid var(--rule);border-radius:11px;background:#eaf0ed;width:fit-content;margin-bottom:16px}
+.modes button{background:none;border-color:transparent;color:var(--muted)}
+.modes [aria-pressed=true]{background:white;box-shadow:0 1px 4px #10292219;color:var(--teal)}
+.auto{grid-template-columns:1.7fr 1fr}
+.auto #draft{min-height:194px}
+.auto #compose{border:0}
+#settings{background:#fbfcfb;padding-bottom:20px}
+#settings label{font-size:14px;margin:12px 0 5px;letter-spacing:0}
+#company,#period{width:100%;padding:9px 11px;border:1px solid #bccbc8;border-radius:7px;color:var(--ink);font:14px "Segoe UI",system-ui,sans-serif;background:white}
+#choices button{display:block;text-align:left;width:100%;font-size:13px;margin:3px 0;padding:7px}
+#choices{max-height:170px;overflow-y:auto}
+#import{padding:4px 10px;color:var(--teal)}
+.round{background:#eaf1fc;color:#2b5688}
+.tools{flex-wrap:wrap}
 @media(max-width:800px){
  .editors{grid-template-columns:1fr}.editor+.editor{border:0;border-top:1px solid var(--rule)}
  .brand small,.head,.actions>.muted{display:none}
@@ -80,36 +94,56 @@ textarea.long{min-height:245px}
 <button id="download" disabled><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>Export JSON</button>
 </nav></header>
 <main>
-<div class="row intro"><div><h1>Check a financial draft</h1><p class="muted">Compare dollar amounts with the company, metric and period in each source claim.</p></div>
-<label for="scenario">Example<select id="scenario"></select></label></div>
+<div class="row intro"><div><h1>Check a financial draft</h1><p class="muted" id="intro">Find the filed value behind each dollar claim and see where the numbers differ.</p></div>
+<label for="scenario">Example<select id="scenario"><option value="auto">Microsoft &amp; Apple</option><option value="custom">My draft</option></select></label></div>
+<div class="modes" role="group" aria-label="Source of evidence">
+<button id="auto" aria-pressed="true">Search SEC filings</button>
+<button id="manual" aria-pressed="false">Use my references</button></div>
 <form class="panel" id="form">
-<div class="editors">
-<div class="editor"><div class="row"><label for="reference"><span class="index">01</span>Source claims</label><small>One per line</small></div>
-<textarea id="reference" spellcheck="false" required maxlength="16000"></textarea></div>
-<div class="editor"><div class="row"><label for="draft"><span class="index">02</span>Draft report</label><small>Editable</small></div>
-<textarea id="draft" spellcheck="false" maxlength="32000"></textarea></div>
+<div class="editors auto" id="editors">
+<div class="editor" id="sources" hidden><div class="row"><label for="reference">Source claims</label><small>One per line</small></div>
+<textarea id="reference" spellcheck="false" maxlength="16000" placeholder="Enter the claims your draft should preserve."></textarea></div>
+<div class="editor" id="compose"><div class="row"><label for="draft">Draft report</label>
+<input type="file" id="file" accept=".txt,.md" hidden><button type="button" id="import">Open .txt or .md</button></div>
+<textarea id="draft" spellcheck="false" maxlength="32000" placeholder="Microsoft reported FY2024 revenue of $245.122 billion."></textarea>
+<small id="hint">This example includes one deliberately wrong figure.</small></div>
+<div class="editor" id="settings">
+<h2>Filing search</h2>
+<small>7,539 issuers · SEC 10-K and 10-Q filings<br>Snapshot from Q1 2023 through Q3 2026</small>
+<label for="company">Company <small>Optional</small></label>
+<input id="company" autocomplete="off" maxlength="80" placeholder="Detect from draft or search by name">
+<div id="choices" aria-live="polite"></div>
+<label for="period">For claims missing a year</label>
+<select id="period"><option value="">Ask me if missing</option></select>
+</div>
 </div>
 <div class="actions"><small class="muted">Runs locally · No model calls</small><p id="notice" role="alert"></p>
-<div class="tools"><button type="button" id="reset" class="link">Reset example</button><button class="primary" id="check">Check draft <span aria-hidden="true">→</span></button></div></div>
+<div class="tools"><button type="button" id="reset" class="link">New draft</button><button class="primary" id="check">Check draft <span aria-hidden="true">→</span></button></div></div>
 </form>
 <section id="report" hidden aria-live="polite">
 <div class="summary"><h2>Verification results</h2>
-<div class="stat">Amount only <b id="baseline"></b></div>
-<div class="stat">Context matched <b id="matched"></b></div>
+<div class="stat"><span id="matchLabel"></span> <b id="matched"></b></div>
+<div class="stat"><span id="baseLabel"></span> <b id="baseline"></b></div>
 <div class="stat">Needs review <b id="issues"></b></div></div>
 <p id="history" hidden></p>
 <div class="panel"><div class="grid head eyebrow"><span>Source evidence</span><span>Draft evidence</span><span>FactGuard verdict</span></div>
 <div id="rows" style="display:contents"></div></div>
-<footer><span>Checks coverage of supplied claims. A match does not verify the underlying filing.</span><span id="time"></span></footer>
+<footer><span id="manualNote">Checks coverage of supplied claims. A match does not verify the underlying filing.</span>
+<span id="autoNote">Selected consolidated USD figures only. Years are fiscal. Check the linked filing for context and any amendments.</span><span id="time"></span></footer>
 </section>
 </main>
 <script>
 const el=id=>document.getElementById(id);
 const ref=el("reference"), draft=el("draft"), select=el("scenario");
-let samples, latest, revision=0;
+const company=el("company"),period=el("period"),choices=el("choices");
+const example="Microsoft FY2024 revenue was $245.122 billion.\nApple FY2024 revenue was $391.04 billion.\nMicrosoft FY2024 net income was $99 million.";
+let samples, latest, revision=0, auto=true, issuer="", timer, lookup=0;
+for (let year=2026;year>=2023;year--)period.append(new Option("FY "+year,year+"FY"));
 function dirty() {
   revision++; latest=null; el("download").disabled=true; el("report").hidden=true;
-  el("notice").textContent="Draft changed. Run the check to refresh results.";
+  el("check").disabled=false; el("notice").textContent="";
+  el("hint").textContent=auto && draft.value===example?"This example includes one deliberately wrong figure.":
+    auto?"Include USD amounts with a $ sign or USD. Up to 50 figures.":"Checks only the supplied source claims.";
 }
 function node(tag, text, cls="") {
   const n=document.createElement(tag); n.className=cls; n.textContent=text; return n;
@@ -117,54 +151,66 @@ function node(tag, text, cls="") {
 function cell(label, text) {
   const n=node("div",text); n.dataset.label=label; return n;
 }
-const labels={matched:"Matched",year:"Year mismatch",quarter:"Quarter mismatch",subject:"Company mismatch",
+const labels={matched:"Matched",rounded:"Rounded",unresolved:"Needs context or source",year:"Year mismatch",quarter:"Quarter mismatch",subject:"Company mismatch",
   metric:"Metric mismatch",missing:"Missing figure",conflict:"Conflicting values",ambiguous:"Ambiguous context",amount:"Amount mismatch"};
 function row(item, prior) {
   const {source,expected,evidence,reason}=item;
   const entry=node("article","","grid");
-  const a=cell("Source evidence",source?.text || expected.text);
+  const a=cell("Source evidence",source?.text || expected?.text || item.issuer?.name || "No filing selected");
   const citation=node("small","","mono");
   if(source?.url){
     const link=node("a",source.entry+" · "+source.document+" ↗");
     link.href=source.url;link.rel="noopener noreferrer";link.target="_blank";
     citation.append(link);
-  } else citation.textContent=source ? source.entry+" · "+source.document : "Custom reference";
+    if(source.tag)citation.append(node("small",source.tag));
+  } else citation.textContent=source ? source.entry+" · "+source.document : auto?"": "Custom reference";
   a.append(citation);
   const b=cell("Draft evidence","");
   const differs=["year","quarter","metric","subject"].includes(reason);
-  const clue=differs && evidence[reason];
+  const clue=differs ? evidence[reason] : reason==="amount" && item.mention;
   const text=evidence?.text || "No corresponding claim found";
   const index=clue ? text.toLowerCase().indexOf(clue.toLowerCase()) : -1;
   if(index>=0) b.append(text.slice(0,index),node("mark",text.slice(index,index+clue.length)),text.slice(index+clue.length));
   else b.textContent=text;
   if(evidence){
-    b.append(node("small","Line "+evidence.line+" · $"+evidence.display_amount,"mono"));
+    b.append(node("small","Line "+evidence.line+(evidence.display_amount?" · $"+evidence.display_amount:""),"mono"));
     const lines=evidence.context_lines;
-    if(lines?.length) b.append(node("small",lines.length===1?"Shared subject and metric on this line":"Heading on line "+lines[0]+" · Units on line "+lines[1],"scope"));
+    if(lines?.length) b.append(node("small",lines.length===1?"Shared context on this line":"Heading on line "+lines[0]+" · Units on line "+lines[1],"scope"));
   }
   const c=cell("Verdict","");
   const ok=reason==="matched";
-  c.append(node("span",(ok?"✓  ":"!  ")+labels[reason],"badge"+(ok?" good":"")));
+  const rounded=reason==="rounded";
+  c.append(node("span",(ok?"✓  ":rounded?"≈  ":"!  ")+labels[reason],"badge"+(ok?" good":rounded?" round":"")));
+  if(item.message)c.append(node("small",item.message));
   if(prior)c.append(node("small","Previously · "+labels[prior]));
   if(differs) c.append(node("small","Expected "+expected[reason]+" · Found "+(clue || "unspecified")));
-  else if(!ok) c.append(node("small",reason==="conflict"?"Multiple amounts for this fact.":"Check the source manually."));
+  else if(!ok && !item.message) c.append(node("small",reason==="conflict"?"Multiple amounts for this fact.":"Check the source manually."));
   entry.append(a,b,c);return entry;
 }
+async function post(body) {
+  const response=await fetch("/review",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(response.status===413)throw Error("Input too large. Shorten the draft or reference.");
+  if(!response.headers.get("Content-Type")?.includes("application/json"))throw Error("Server unavailable. Try again.");
+  const data=await response.json();
+  if(!response.ok)throw Error(data.error || "Could not check this draft.");
+  return data;
+}
 async function check() {
+  dirty();
   const id=++revision;
   el("notice").textContent=""; el("check").disabled=true;
   try {
-    const body={reference:ref.value,draft:draft.value};
-    const response=await fetch("/review",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(auto && company.value.trim() && !issuer)throw Error("Select a company from the results or clear the search.");
+    const body=auto?{mode:"filings",draft:draft.value,issuer,period:period.value}:{reference:ref.value,draft:draft.value};
+    const data=await post(body);
     if(id!==revision)return;
-    if(response.status===413)throw Error("Input too large. Shorten the draft or reference.");
-    const data=await response.json();
-    if(id!==revision)return;
-    if(!response.ok)throw Error(data.error || "Could not check this draft.");
     const list=data.findings, count=list.filter(i=>i.reason==="matched").length;
-    el("baseline").textContent=list.filter(i=>i.present).length+"/"+list.length;
-    el("matched").textContent=count+"/"+list.length;
-    el("issues").textContent=list.length-count;
+    const rounded=list.filter(i=>i.reason==="rounded").length;
+    el("baseLabel").textContent=auto?"Rounded":"Amount only";
+    el("matchLabel").textContent=auto?"Exact":"Context matched";
+    el("baseline").textContent=auto?rounded:list.filter(i=>i.present).length+"/"+list.length;
+    el("matched").textContent=auto?count:count+"/"+list.length;
+    el("issues").textContent=list.length-count-rounded;
     el("time").textContent=data.ms+" ms · Local comparison";
     const history=el("history");
     history.hidden=!data.previous;
@@ -177,15 +223,71 @@ async function check() {
     latest={...body,...data}; el("report").hidden=false; el("download").disabled=false;
   } catch(err) {
     if(id===revision) {el("notice").textContent=err.message; el("report").hidden=true;el("download").disabled=true;}
-  } finally {el("check").disabled=false;}
+  } finally {if(id===revision)el("check").disabled=false;}
 }
-function reset() {
-  const report=samples.reports[select.value];
-  ref.value=report?.reference ?? samples.reference;
-  draft.value=report?.draft ?? samples.scenarios[select.value];
+function mode(value) {
+  auto=value;
+  el("manual").setAttribute("aria-pressed",!auto);el("auto").setAttribute("aria-pressed",auto);
+  el("editors").classList.toggle("auto",auto);
+  el("sources").hidden=el("manualNote").hidden=auto;
+  el("settings").hidden=el("autoNote").hidden=!auto;
+  ref.required=!auto;
+  el("intro").textContent=auto?"Find the filed value behind each dollar claim and see where the numbers differ.":
+    "Compare each supplied claim with the company, metric and period in your draft.";
+  dirty();
+}
+function reset(name) {
+  const fresh=name==="custom", demo=name==="auto";
+  const report=samples?.reports[name];
+  lookup++;clearTimeout(timer);choices.replaceChildren();issuer=company.value=period.value="";
+  select.value=name;
+  ref.value=fresh || demo?"":report?.reference ?? samples.reference;
+  draft.value=fresh?"":demo?example:report?.draft ?? samples.scenarios[name];
   for(const field of [ref,draft]){field.classList.toggle("long",!!report);field.scrollTop=0;}
-  dirty();check();
+  mode(fresh?auto:demo);
+  if(fresh)draft.focus();else check();
 }
+el("manual").onclick=()=>mode(false);
+el("auto").onclick=()=>mode(true);
+el("reset").onclick=()=>reset("custom");
+select.onchange=()=>reset(select.value);
+period.onchange=dirty;
+company.oninput=()=>{
+  dirty();issuer="";clearTimeout(timer);const id=++lookup;
+  const query=company.value.trim();
+  choices.replaceChildren();
+  if(query.length<2)return;
+  choices.textContent="Searching…";
+  timer=setTimeout(async()=>{
+    try {
+      const data=await post({mode:"issuers",query});
+      if(id!==lookup)return;
+      choices.textContent=data.issuers.length?"":"No company found. Try its legal name or CIK.";
+      for(const item of data.issuers){
+        const btn=node("button",item.name+" · CIK "+item.cik);
+        btn.type="button";
+        btn.onclick=()=>{
+          issuer=item.cik;company.value=item.name;choices.textContent="CIK "+issuer;
+          dirty();
+        };
+        choices.append(btn);
+      }
+    }catch(e){if(id===lookup)choices.textContent=e.message;}
+  },250);
+};
+el("import").onclick=()=>el("file").click();
+el("file").onchange=async e=>{
+  const file=e.target.files[0], id=revision;
+  if(!file)return;
+  e.target.value="";
+  try {
+    if(file.size>64000 || !/\.(md|txt)$/i.test(file.name))throw Error("Choose a .txt or .md file under 64 KB.");
+    const text=await file.text();
+    if(id!==revision)return;
+    if(text.length>32000 || text.includes("\0"))throw Error("Use UTF-8 text up to 32,000 characters.");
+    draft.value=text;draft.oninput();
+  }catch(err){if(id===revision)el("notice").textContent=err.message;}
+};
 el("form").onsubmit=e=>{e.preventDefault();check()};
 el("download").onclick=()=>{
   if(!latest)return;
@@ -193,7 +295,8 @@ el("download").onclick=()=>{
   a.href=URL.createObjectURL(new Blob([JSON.stringify(latest,null,2)],{type:"application/json"}));
   a.download="factguard-review.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
-ref.oninput=draft.oninput=dirty;
+ref.oninput=draft.oninput=()=>{select.value="custom";dirty()};
+reset("auto");
 fetch("/samples").then(r=>r.json()).then(data=>{
  samples=data;
  for(const [label,group] of [["Controlled examples",data.scenarios],["Saved reports",data.reports]]){
@@ -201,7 +304,6 @@ fetch("/samples").then(r=>r.json()).then(data=>{
    for(const name of Object.keys(group))section.append(new Option(name,name));
    select.append(section);
  }
- select.onchange=el("reset").onclick=reset;reset();
 }).catch(()=>el("notice").textContent="Start the local demo with python -m demo.factguard and open its URL.");
 </script>
 </body>

@@ -23,16 +23,27 @@ from api.review import handler
 data = json.loads(Path("public/samples.json").read_text())
 with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    def check(reference, draft, status=200):
+    def request(data, status=200):
         with_conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
-        body = json.dumps({"reference": reference, "draft": draft})
+        body = json.dumps(data)
         with_conn.request("POST", "/api/review", body, {"Content-Type": "application/json"})
         response = with_conn.getresponse()
         assert response.status == status
         assert response.getheader("Cache-Control") == "no-store"
         payload = json.loads(response.read())
         with_conn.close()
+        return payload
+    def check(reference, draft, status=200):
+        payload = request({"reference": reference, "draft": draft}, status)
         return [f["reason"] for f in payload.get("findings", [])]
+    company = request({"mode":"issuers","query":"MSFT"})["issuers"][0]
+    assert company["cik"] == "789019"
+    result = request({"mode":"filings","issuer":company["cik"],"period":"2024FY",
+                      "draft":"Revenue was $245.122 billion. Net income was $99 million."})
+    assert [f["reason"] for f in result["findings"]] == ["matched","amount"]
+    assert result["findings"][1]["source"]["amount"] == "88136000000"
+    request({"mode":"issuers","query":[]},400)
+    request({"mode":"filings","draft":[]},400)
     for name, draft in data["scenarios"].items():
         actual = check(data["reference"], draft)
         assert actual.count("matched") == {"Swapped years": 1, "Correct draft": 3}.get(name, 2)

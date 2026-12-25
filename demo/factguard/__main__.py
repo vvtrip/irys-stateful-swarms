@@ -8,6 +8,7 @@ from time import perf_counter
 
 from src.swarm.factguard import FactGuard
 from src.swarm.verification import _dollar_present_in_text
+from .filings import check_filing, search_issuers
 
 HERE = Path(__file__).resolve().parent
 SNAPSHOT = (HERE.parents[1] / "examples/datadog-strategic-analysis/swarm"
@@ -163,6 +164,14 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 64_000:
                 return self.reply({"error": "Supply between 1 and 64,000 bytes."}, 413)
             data = json.loads(self.rfile.read(size))
+            if isinstance(data, dict) and data.get("mode") == "filings":
+                return self.reply(check_filing(data.get("draft"), data.get("issuer", ""),
+                                                data.get("period", "")))
+            if isinstance(data, dict) and data.get("mode") == "issuers":
+                term = data.get("query")
+                if not isinstance(term, str) or not 2 <= len(term.strip()) <= 80:
+                    raise ValueError("Enter 2–80 characters to find an issuer.")
+                return self.reply({"issuers": search_issuers(term)})
             if not isinstance(data, dict) or not all(
                 isinstance(data.get(k), str) for k in ("reference", "draft")
             ):

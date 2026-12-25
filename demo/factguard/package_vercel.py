@@ -16,6 +16,7 @@ def package(output: Path):
     for name in ("demo", "demo/factguard", "src", "src/swarm"):
         (output / name / "__init__.py").touch()
     for name in ("LICENSE", "src/swarm/factguard.py", "src/swarm/verification.py",
+                 "demo/factguard/filings.py", "demo/factguard/filings.json.gz",
                  "demo/factguard/__main__.py", "demo/factguard/irys-datadog-exact-baseline.json",
                  "demo/factguard/irys-datadog-exact-after.json",
                  "demo/factguard/irys-microsoft-fy2024-pre-alias.json",
@@ -38,7 +39,7 @@ def package(output: Path):
         ("Checks coverage of supplied claims. A match does not verify the underlying filing.",
          "Only listed source claims are checked. Extra statements in the draft can go unchecked."),
         ("Runs locally · No model calls",
-         'Use public data only. Both fields go to the demo server. No model calls. '
+         'Use public data only. The demo server processes your inputs. No model calls. '
          '<a class="scope" href="https://github.com/vvtrip/irys-stateful-swarms" '
          'target="_blank" rel="noopener noreferrer">GitHub ↗</a>'),
         ("Start the local demo with python -m demo.factguard and open its URL.",
@@ -49,6 +50,7 @@ def package(output: Path):
         html = html.replace(original, replacement)
     (output / "public/index.html").write_text(html, encoding="utf-8")
     copyfile(HERE / "vercel_handler.py", output / "api/review.py")
+    (output / ".python-version").write_text("3.12\n", encoding="utf-8")
     config = {
         "framework": None,
         "outputDirectory": "public",
