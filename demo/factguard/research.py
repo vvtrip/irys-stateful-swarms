@@ -95,8 +95,11 @@ def plan(question):
     # Avoid turning a comparison against an unknown second company into a
     # single-company result. Strip known year and metric pairs first.
     rest = re.sub(r"\b(?:fy\s*)?\d{4}\b", " ", question, flags=re.I)
-    for pattern in METRICS.values():
-        rest = re.sub(rf"\b(?:{pattern})\b", " ", rest, flags=re.I)
+    # Consume a conjunction only when it joins recognized metrics. Removing
+    # both metrics first leaves "and from FY..." looking like a second issuer.
+    metric_pattern = "|".join(METRICS.values())
+    rest = re.sub(rf"\b(?:{metric_pattern})\b", "#", rest, flags=re.I)
+    rest = re.sub(r"#\s*,?\s*(?:and|with|vs\.?|versus|against)\s*#", " ", rest, flags=re.I)
     if re.search(r"\b(?:versus|vs\.?|against|and|with)\s+[A-Za-z]", rest, re.I):
         raise ValueError("Use one issuer per report. Enter a second company in its own question.")
     available = sorted(int(k[:4]) for k in filings if k.endswith("FY"))

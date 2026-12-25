@@ -10,6 +10,12 @@ from src.swarm.models import ModelResult
 from src.swarm.verification import verify_deterministic
 
 
+def test_three_metrics_with_date_range():
+    report = research("Compare Tesla revenue, operating income and net income from FY2023 to FY2025.")
+    assert report["metrics"] == ["revenue", "operating income", "net income"]
+    assert len(report["rows"]) == 9
+
+
 def test_research_evidence_and_gaps():
     report = research("Analyse Tesla’s financial performance over the last three years.")
     assert report["years"] == [2023, 2024, 2025]
