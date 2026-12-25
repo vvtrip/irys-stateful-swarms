@@ -11,6 +11,8 @@ from time import perf_counter
 
 from src.swarm.factguard import MONEY, claims
 
+SNAPSHOT_RANGE = "2023 Q1 – 2026 Q3"
+
 # Explicit shortcuts only. Name lookup covers the rest of the issuer index.
 TICKERS = dict(zip(
     "AAPL MSFT AMZN DDOG NVDA TSLA GOOGL GOOG META NFLX ADBE ORCL WMT AMD INTC CRM COST".split(),
@@ -115,6 +117,24 @@ def display(value):
     return ("−" if value < 0 else "") + "$" + digits
 
 
+def filing_source(cik, key, metric):
+    """Resolve an issuer, period and metric before inspecting the draft amount."""
+    name, filings = index()[0][cik]
+    if key not in filings:
+        return None
+    year, quarter = key[:4], key[4:]
+    accession, filed, period, facts = filings[key]
+    form = "10-K" if quarter == "FY" else "10-Q"
+    url = f"https://www.sec.gov/Archives/edgar/data/{cik}/{accession.replace('-', '')}/{accession}-index.html"
+    source = {"entry": name, "document": f"{form} · {filed[:4]}-{filed[4:6]}-{filed[6:]}",
+              "url": url, "accession": accession, "period_end": period,
+              "text": f"{name} · {quarter} {year}"}
+    if facts.get(metric):
+        amount, tag = facts[metric]
+        source.update(tag=tag, amount=str(amount), text=f"{quarter} {year} · {metric.capitalize()} · {display(amount)}")
+    return source
+
+
 def check_claim(claim, mention, preferred, default_period):
     records, _ = index()
     text = claim.text
@@ -152,21 +172,15 @@ def check_claim(claim, mention, preferred, default_period):
     quarter = claim.quarter or (default_period[4:] if not claim.year else "") or "FY"
     key = year + quarter
     item["period"] = key
-    if key not in filings:
+    source = filing_source(cik, key, metric)
+    if source is None:
         return defer(f"No {quarter} {year} statement for {name} in this snapshot. Check the original filing.")
-    accession, filed, period, facts = filings[key]
-    form = "10-K" if quarter == "FY" else "10-Q"
-    url = f"https://www.sec.gov/Archives/edgar/data/{cik}/{accession.replace('-', '')}/{accession}-index.html"
-    source = {"entry": name, "document": f"{form} · {filed[:4]}-{filed[4:6]}-{filed[6:]}",
-              "url": url, "accession": accession, "period_end": period,
-              "text": f"{name} · {quarter} {year}"}
     item["source"] = source
-    if not facts.get(metric):
+    if "amount" not in source:
         return defer("No unambiguous consolidated value for this metric in the indexed filing.")
     if unknown_scope(text, cik, name):
         return defer("Unclear scope. Check whether this is a consolidated figure in the linked filing.")
-    amount, tag = facts[metric]
-    source.update(tag=tag, amount=str(amount), text=f"{quarter} {year} · {metric.capitalize()} · {display(amount)}")
+    amount = int(source["amount"])
     value = -abs(claim.amount) if claim.metric == "net loss" else claim.amount
     if value == amount:
         return dict(item, reason="matched", message="Exact match to the filed amount.")
@@ -218,5 +232,5 @@ def check_filing(draft, issuer="", period=""):
             results.append(check_claim(claim, mention, issuer, period))
     if not 1 <= len(results) <= 50:
         raise ValueError("Include 1–50 USD amounts, for example Microsoft FY2024 revenue was $245.122 billion.")
-    return {"mode": "filings", "findings": results, "snapshot": "2023 Q1 – 2026 Q3",
+    return {"mode": "filings", "findings": results, "snapshot": SNAPSHOT_RANGE,
             "ms": round((perf_counter() - start) * 1000, 2)}

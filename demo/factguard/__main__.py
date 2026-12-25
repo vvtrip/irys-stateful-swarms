@@ -9,6 +9,7 @@ from time import perf_counter
 from src.swarm.factguard import FactGuard
 from src.swarm.verification import _dollar_present_in_text
 from .filings import check_filing, search_issuers
+from .research import research, configured_writer
 
 HERE = Path(__file__).resolve().parent
 SNAPSHOT = (HERE.parents[1] / "examples/datadog-strategic-analysis/swarm"
@@ -164,6 +165,8 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 64_000:
                 return self.reply({"error": "Supply between 1 and 64,000 bytes."}, 413)
             data = json.loads(self.rfile.read(size))
+            if isinstance(data, dict) and data.get("mode") == "research":
+                return self.reply(research(data.get("question"), configured_writer()))
             if isinstance(data, dict) and data.get("mode") == "filings":
                 return self.reply(check_filing(data.get("draft"), data.get("issuer", ""),
                                                 data.get("period", "")))
@@ -191,6 +194,8 @@ if __name__ == "__main__":
         raise SystemExit(0 if evaluate() else 1)
     if args.replay:
         raise SystemExit(0 if replay() else 1)
+    if configured_writer():
+        print("Local research writer enabled. Only use this server on a trusted device.", flush=True)
     with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
         print(f"FactGuard: http://127.0.0.1:{server.server_port}", flush=True)
         try:

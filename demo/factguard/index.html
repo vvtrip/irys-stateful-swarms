@@ -86,6 +86,28 @@ textarea.long{min-height:245px}
  .stat{gap:4px;font-size:12px}.stat b{font-size:15px}.editor{padding:14px}
  textarea{min-height:185px}.brand{font-size:18px}nav button{padding:9px}
 }
+.modes{flex-wrap:wrap}
+#researchForm .editor{padding:22px}
+#question{min-height:90px;font-size:18px}
+#answers{margin:22px 0}
+#answers h2{font:normal 28px Georgia,serif;margin-bottom:10px}
+#answers .row{flex-wrap:wrap}
+#answers p{margin:8px 0;overflow-wrap:anywhere}
+#answers details{padding:14px 0;border-top:1px solid var(--rule);overflow-wrap:anywhere}
+#answers summary{cursor:pointer;font-weight:600}
+#answers a{color:var(--teal)}
+#answers pre{white-space:pre-wrap;font:14px/1.65 Consolas,monospace;overflow-wrap:anywhere}
+.facts{width:100%;border-collapse:collapse;margin:14px 0;text-align:left}
+.facts td,.facts th{padding:12px 15px;border-bottom:1px solid var(--rule);vertical-align:top}
+.facts th{background:#edf4f1}
+.facts td small{display:block;overflow-wrap:anywhere}
+.facts td:nth-child(3){font-weight:600;font-variant-numeric:tabular-nums}
+#answers .gap,#researchError{color:var(--red)}
+@media(max-width:760px){
+ .facts thead{display:none}.facts tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--rule)}
+ .facts td{padding:8px;border:0;overflow-wrap:anywhere}
+ #researchForm .actions{align-items:stretch;flex-direction:column}
+}
 </style>
 </head>
 <body>
@@ -97,8 +119,23 @@ textarea.long{min-height:245px}
 <div class="row intro"><div><h1>Check a financial draft</h1><p class="muted" id="intro">Find the filed value behind each dollar claim and see where the numbers differ.</p></div>
 <label for="scenario">Example<select id="scenario"><option value="auto">Microsoft &amp; Apple</option><option value="custom">My draft</option></select></label></div>
 <div class="modes" role="group" aria-label="Source of evidence">
+<button id="research" aria-pressed="false">Research a company</button>
 <button id="auto" aria-pressed="true">Search SEC filings</button>
 <button id="manual" aria-pressed="false">Use my references</button></div>
+<section id="workspace" hidden>
+<form id="researchForm" class="panel">
+<div class="editor"><label for="question">What would you like to check?</label>
+<textarea maxlength="240" required id="question">Analyse Tesla’s financial performance over the last three years.</textarea>
+<small>One company · Up to four fiscal years · SEC snapshot through September 2026</small>
+<div class="modes"><button type="button" data-question="Compare Microsoft revenue and operating income from FY2023 to FY2025">Microsoft growth</button>
+<button type="button" data-question="How did Tesla net income change from 2023 to 2025?">Tesla earnings</button>
+<button type="button" data-question="Compare Datadog revenue from FY2022 to FY2024">Missing filing</button></div>
+<p id="researchError" role="alert"></p></div>
+<div class="actions"><small id="privacy">Use public information only. Export JSON includes the question and Irys blackboard. <a class="scope" href="https://github.com/vvtrip/irys-stateful-swarms" target="_blank" rel="noopener noreferrer">GitHub ↗</a></small>
+<button class="primary" id="run">Run research →</button></div>
+</form>
+<div id="answers" aria-live="polite"></div>
+</section>
 <form class="panel" id="form">
 <div class="editors auto" id="editors">
 <div class="editor" id="sources" hidden><div class="row"><label for="reference">Source claims</label><small>One per line</small></div>
@@ -247,9 +284,97 @@ function reset(name) {
   mode(fresh?auto:demo);
   if(fresh)draft.focus();else check();
 }
-el("manual").onclick=()=>mode(false);
-el("auto").onclick=()=>mode(true);
 el("reset").onclick=()=>reset("custom");
+let runId=0;
+const question=el("question"), answers=el("answers");
+function clearResearch(){
+  runId++;
+  answers.replaceChildren();
+  el("researchError").textContent="";
+  el("run").disabled=false;
+  if(latest?.mode==="research"){latest=null;el("download").disabled=true}
+}
+function showResearch(on){
+  clearResearch();
+  el("workspace").hidden=!on;
+  el("form").hidden=select.parentElement.hidden=on;
+  el("research").setAttribute("aria-pressed",on);
+  document.querySelector("h1").textContent=on?"Research a company":"Check a financial draft";
+  mode(auto);
+  if(on){
+    el("intro").textContent="Ask a question. Follow each figure back to its annual filing and inspect the swarm’s work.";
+    for(const id of ["auto","manual"])el(id).setAttribute("aria-pressed",false);
+  }
+}
+el("research").onclick=()=>showResearch(true);
+for(const id of ["auto","manual"])el(id).onclick=()=>{showResearch(false);mode(id==="auto")};
+question.oninput=clearResearch;
+for(const button of document.querySelectorAll("[data-question]")){
+  button.onclick=()=>{question.value=button.dataset.question;clearResearch();question.focus()};
+}
+function renderResearch(data){
+  const {rows,workers,state,gaps,trends,issuer,years}=data;
+  const modelCount=workers.filter(w=>w.mode==="model").length;
+  const repairs=rows.filter(r=>r.corrected).length;
+  const title=node("div","","row");
+  title.append(node("h2",issuer.name+" · "+years.map(y=>"FY"+y).join(", ")),
+    node("b",rows.length+" checked · "+gaps.length+" unresolved",gaps.length?"gap":"scope"));
+  answers.replaceChildren(title);
+  for(const line of gaps)answers.append(node("p",line,"gap"));
+  for(const trend of trends)answers.append(node("p",trend));
+  const table=node("table","","facts");
+  const heading=table.createTHead().insertRow();
+  for(const label of ["Year","Metric","Filed USD","Source","Review"])heading.append(node("th",label));
+  const tbody=table.createTBody();
+  for(const row of rows){
+    const tr=tbody.insertRow();
+    tr.insertCell().textContent="FY"+row.year;
+    tr.insertCell().textContent=row.metric;
+    tr.insertCell().textContent=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(BigInt(row.source.amount));
+    const a=node("a",row.source.document+" ↗");
+    a.href=row.source.url;a.target="_blank";a.rel="noopener noreferrer";
+    tr.insertCell().append(a,node("small",row.source.tag));
+    tr.insertCell().append(node("span",row.corrected?"Repaired and checked":"Matched","badge good"));
+  }
+  const panel=node("div","","panel");
+  panel.append(table);
+  const trace=node("details","");
+  trace.append(node("summary","Irys blackboard · "+state.entries.length+" entries · "+state.signals.length+" signals"));
+  trace.append(node("p","Writer · "+state.writer+" · "+state.tokens+" tokens","mono"));
+  for(const worker of workers)trace.append(node("p",worker.metric+" · "+worker.mode,"mono"));
+  for(const entry of state.entries){
+    trace.append(node("p",entry.id+" · "+entry.created_by.worker_id+" · "+entry.content,"mono"));
+  }
+  for(const signal of state.signals)trace.append(node("p",signal.content+" · "+signal.status));
+  const inspect=node("button","Check this report in the editor →");
+  inspect.onclick=()=>{
+    showResearch(false);reset("custom");mode(true);draft.value=data.draft;draft.oninput();check();
+  };
+  const writerSummary=modelCount===0 && workers.every(w=>w.mode==="template")
+    ? "Template drafting · "+workers.length+" metric workers"
+    : modelCount+" of "+workers.length+" metric workers returned structured AI drafts · "+
+      (workers.length-modelCount)+" template fallbacks";
+  answers.append(node("p",writerSummary+" · "+repairs+" corrections · "+data.ms+" ms","muted"),
+    panel,node("p","As filed · "+data.snapshot+" · Consolidated USD only. Check amendments in the linked filings.","muted"),
+    trace,inspect);
+}
+el("researchForm").onsubmit=async event=>{
+  event.preventDefault();
+  clearResearch();
+  const id=runId;
+  el("run").disabled=true;
+  answers.textContent="Reading annual filings and checking claims…";
+  try{
+    const data=await post({mode:"research",question:question.value});
+    if(id!==runId)return;
+    renderResearch(data);
+    latest=data;el("download").disabled=false;
+  }catch(err){
+    if(id===runId){answers.replaceChildren();el("researchError").textContent=err.message}
+  }finally{
+    if(id===runId)el("run").disabled=false;
+  }
+};
 select.onchange=()=>reset(select.value);
 period.onchange=dirty;
 company.oninput=()=>{
@@ -297,6 +422,7 @@ el("download").onclick=()=>{
 };
 ref.oninput=draft.oninput=()=>{select.value="custom";dirty()};
 reset("auto");
+if(location.hash==="#research")showResearch(true);
 fetch("/samples").then(r=>r.json()).then(data=>{
  samples=data;
  for(const [label,group] of [["Controlled examples",data.scenarios],["Saved reports",data.reports]]){

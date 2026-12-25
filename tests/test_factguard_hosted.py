@@ -36,6 +36,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
     def check(reference, draft, status=200):
         payload = request({"reference": reference, "draft": draft}, status)
         return [f["reason"] for f in payload.get("findings", [])]
+    report = request({"mode":"research","question":"Analyse Tesla over the last three years"})
+    assert len(report["rows"]) == 9 and report["state"]["iteration"] == 4
+    request({"mode":"research","question":"Compare Tesla and Apple"},400)
     company = request({"mode":"issuers","query":"MSFT"})["issuers"][0]
     assert company["cik"] == "789019"
     result = request({"mode":"filings","issuer":company["cik"],"period":"2024FY",

@@ -16,6 +16,8 @@ def package(output: Path):
     for name in ("demo", "demo/factguard", "src", "src/swarm"):
         (output / name / "__init__.py").touch()
     for name in ("LICENSE", "src/swarm/factguard.py", "src/swarm/verification.py",
+                 "src/swarm/blackboard.py", "src/swarm/worker_dispatch.py",
+                 "src/swarm/models.py", "src/swarm/section_index.py", "demo/factguard/research.py",
                  "demo/factguard/filings.py", "demo/factguard/filings.json.gz",
                  "demo/factguard/__main__.py", "demo/factguard/irys-datadog-exact-baseline.json",
                  "demo/factguard/irys-datadog-exact-after.json",
