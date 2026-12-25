@@ -10,6 +10,8 @@ def test_packaged_verifier(tmp_path):
     package(output)
     page = (output / "public/index.html").read_text(encoding="utf-8")
     assert "Runs locally" not in page and "Use public data only" in page
+    assert "Local comparison" not in page and "Server comparison" in page
+    assert "Extra statements in the draft can go unchecked" in page
     assert "/api/review" in page and "/samples.json" in page
     assert {file.name for file in (output / "public").iterdir()} == {"index.html", "samples.json"}
     subprocess.run([sys.executable, "-I", "-S", "-B", "-c", """

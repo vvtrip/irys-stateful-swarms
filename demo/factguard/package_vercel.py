@@ -34,6 +34,9 @@ def package(output: Path):
         (".brand small,.head,.actions>.muted{display:none}", ".brand small,.head{display:none}"),
         ('fetch("/samples")', 'fetch("/samples.json")'),
         ('fetch("/review",', 'fetch("/api/review",'),
+        ("Local comparison", "Server comparison"),
+        ("Checks coverage of supplied claims. A match does not verify the underlying filing.",
+         "Only listed source claims are checked. Extra statements in the draft can go unchecked."),
         ("Runs locally · No model calls",
          'Use public data only. Both fields go to the demo server. No model calls. '
          '<a class="scope" href="https://github.com/vvtrip/irys-stateful-swarms" '
