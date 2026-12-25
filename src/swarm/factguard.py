@@ -27,6 +27,7 @@ _METRIC = re.compile(
     r"gross profit|operating cash flow|net cash from operations|free cash flow|"
     r"cost of revenues?|deferred revenues?|operating expenses?|"
     r"revenues?|sales|costs?|expenses?|profit|income|debt|assets|liabilities|"
+    r"cash and cash equivalents|research and development(?: expenses?)?|"
     r"cash|earnings|fees?|payments?|rent|ebitda)\b", re.I,
 )
 # Split only at prose boundaries. Keep decimals, grouped digits and Inc. intact.
