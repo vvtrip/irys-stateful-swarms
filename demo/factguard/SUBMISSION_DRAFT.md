@@ -4,6 +4,8 @@
 
 **Built on Stateful Swarms**
 
+[Interactive demo](https://irys-factguard-vvtrip.vercel.app/) · [Public repository](https://github.com/vvtrip/irys-stateful-swarms)
+
 ### What I built and who it helps
 
 FactGuard helps analysts check financial drafts before they share them. It compares each required dollar figure with the company, metric and reporting period attached to it, so a revenue figure copied into the wrong year gets a second look.

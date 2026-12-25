@@ -2,7 +2,9 @@
 
 An AI report can quote every dollar figure correctly and still reverse a company's growth by swapping two years. FactGuard helps analysts find those mistakes. It checks the surrounding company, metric and period before Swarms accepts a dollar claim during synthesis.
 
-**[Demo guide and evaluation](demo/factguard/README.md)** · [Verifier](src/swarm/factguard.py) · [Regression tests](tests/test_factguard.py) · [MIT licence](LICENSE)
+**[Try FactGuard](https://irys-factguard-vvtrip.vercel.app/)** · [Demo guide and evaluation](demo/factguard/README.md) · [Verifier](src/swarm/factguard.py) · [Regression tests](tests/test_factguard.py) · [MIT licence](LICENSE)
+
+Start with the preloaded examples or supply source claims and a draft. The hosted demo sends both fields to the server. Use public data only. A match covers a supplied claim. Additional statements may go unchecked.
 
 From the repository root with Python 3.12 or 3.13, run `python -m demo.factguard` and open [the local demo](http://127.0.0.1:8765/). No API key is needed. Switch from **Swapped years** to **Correct draft** to compare the results. Run `python -m demo.factguard --evaluate` to reproduce the small, labeled comparison.
 
