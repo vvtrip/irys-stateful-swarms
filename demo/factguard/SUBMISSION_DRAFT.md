@@ -8,31 +8,32 @@
 
 ### What I built and who it helps
 
-FactGuard helps analysts check financial drafts before they share them. It compares each required dollar figure with the company, metric and reporting period attached to it, so a revenue figure copied into the wrong year gets a second look.
+FactGuard helps analysts check financial drafts before they share them. Open a text or Markdown draft and FactGuard looks up supported dollar claims in a snapshot of 79,327 SEC filings. Each finding shows the original draft line and, when available, the filed value, filing link and financial statement tag. The analyst can supply missing context or review unsupported claims.
 
 ### What makes it useful
 
-A report can include every correct number and still reverse a company's growth. In the demo, a simple amount search finds all three revenue figures, while FactGuard points to two swapped years. Reviewers can inspect the draft lines, follow the evidence and export their findings.
+An invented figure can slip past a checklist if nobody puts it on the list. In the opening example, FactGuard finds a deliberately wrong net income claim while accepting an exact revenue figure and identifying a rounded one. For a known list of required facts, the separate reference mode also catches swapped years and omissions.
 
 ### Elevator pitch
 
-Financial analysts need to know whether an AI report preserved the meaning of each figure. FactGuard adds a local check to the Stateful Swarms writing process and sends uncertain claims to its existing reviewer. The same check runs interactively in a browser without a model key.
+FactGuard adds a local dollar check to Stateful Swarms and sends uncertain required claims to the existing reviewer. The interactive demo reuses that parser to search public financial statements without a model key. Analysts can inspect discrepancies and export the evidence.
 
 ### Evidence for the walkthrough
 
-- Two saved IRYS Quick reports contained 18 correct reference figures from Datadog and Microsoft. Earlier checks matched four. With support for shared units and comparative sentences, the current version matches all 18 on these development examples.
+- Filing search independently matched all eight Microsoft figures and three of ten Datadog figures in the two saved IRYS Quick reports. The other seven need review. The snapshot covers select consolidated USD measures, with no separate Q4, free cash flow or non-GAAP results.
+- With supplied references, earlier checks matched four of the 18 correct figures. With support for shared units and comparative sentences, reference mode matches all 18 on these development examples.
 - In 14 deliberately edited copies of those reports, each changed claim triggered review. The errors were introduced for testing.
 - The separate Microsoft contrast test accepted 16 valid variants and sent 40 altered variants for review. A review flag signals uncertainty or a discrepancy. It does not establish that a report is false.
 
-The [evaluation guide](README.md) links the original statements, input drafts, previous results and reproduction commands. The full Swarms pipeline can call a model for unresolved items. The demo checks supplied claims and does not extract source facts or validate citations automatically.
+The [evaluation guide](README.md) links the original statements, input drafts, previous results and reproduction commands. The full Swarms pipeline can call a model for unresolved items. The demo searches a fixed filing snapshot through Q3 2026. Narrative accuracy and citation validity still require human review.
 
 ## Walkthrough plan · approximately two minutes
 
-1. **0–25 seconds** — Open **Swapped years**. Point out that the numbers are present but the apparent revenue trend is reversed.
-2. **25–50 seconds** — Correct the two years and run the check again. Show the change from one match to three.
-3. **50–85 seconds** — Load **Datadog · IRYS Quick**. Trace the heading, units and quarter to the linked earnings release.
-4. **85–110 seconds** — Load **Microsoft · IRYS Quick**. Change 211,915 to 211,916 in the draft. Rerun and show the flagged line.
-5. **110–120 seconds** — Export the JSON, show the test commands and invite reviewers to try their own claims.
+1. **0–25 seconds** — Open **Microsoft & Apple**. Show the draft, exact match, rounding and deliberately wrong net income.
+2. **25–50 seconds** — Follow the SEC link and correct the invented $99 million to $88.136 billion. Check again.
+3. **50–75 seconds** — Start a new draft with “Revenue was $97,690 million.” Show the missing context prompt, select Tesla and FY 2024, then check again.
+4. **75–105 seconds** — Show **Swapped years** and explain the required-claim check in Swarms. Load **Microsoft · IRYS Quick** and switch to **Search SEC filings** to repeat the check independently.
+5. **105–120 seconds** — Export JSON, point out coverage limits and show the test commands.
 
 ## Publication checklist
 

@@ -4,7 +4,7 @@ An AI report can quote every dollar figure correctly and still reverse a company
 
 **[Try FactGuard](https://irys-factguard-vvtrip.vercel.app/)** · [Demo guide and evaluation](demo/factguard/README.md) · [Verifier](src/swarm/factguard.py) · [Regression tests](tests/test_factguard.py) · [MIT licence](LICENSE)
 
-Start with the preloaded examples or supply source claims and a draft. The hosted demo sends both fields to the server. Use public data only. A match covers a supplied claim. Additional statements may go unchecked.
+Open a text or Markdown draft in **Search SEC filings**. FactGuard looks up recognized USD claims in a snapshot of 79,327 filings from 7,539 issuers and links each available result to its SEC filing. It distinguishes exact matches, rounding, discrepancies and claims needing another source. **Use my references** checks coverage of a specific list instead. Use only public data on the hosted demo. [Coverage and limits](demo/factguard/README.md#search-sec-filings)
 
 From the repository root with Python 3.12 or 3.13, run `python -m demo.factguard` and open [the local demo](http://127.0.0.1:8765/). No API key is needed. Switch from **Swapped years** to **Correct draft** to compare the results. Run `python -m demo.factguard --evaluate` to reproduce the small, labeled comparison.
 
